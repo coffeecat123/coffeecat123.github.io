@@ -364,7 +364,12 @@ const PointType = Object.freeze({
 const camera = {
     x: 0,
     y: 0,
-    scale: 1
+    scale: 1,
+    maxScale: 1000,
+    minScale: 1e-3,
+    clampScale(){
+        this.scale = Math.max(this.minScale, Math.min(this.maxScale, this.scale));
+    }
 };
 const mouse = { x: 0, y: 0, show:false };
 let mode = Mode.MOVE;
@@ -517,7 +522,7 @@ cvs.addEventListener("touchmove", (e) => {
         const oldScale = camera.scale;
         
         camera.scale *= zoomFactor;
-        camera.scale = Math.max(0.1, Math.min(camera.scale, 100));
+        camera.clampScale();
 
         // 修正縮放中心，使其對準雙指中點
         const centerX = window.innerWidth / 2;
@@ -1187,7 +1192,7 @@ window.addEventListener("pointerup", (e) => {
 
     if (e.pointerType === 'touch' && !isMultiTouch && !isPanning&&e.target === cvs) {
         const canvasPos = screenToCanvas(e.clientX, e.clientY);
-        if(dist(pointerStartPos, canvasPos)>BASE_POINT_RADIUS&&(mode===Mode.LINE||mode===Mode.CIRCLE)&&selectedPoint){
+        if(dist(pointerStartPos, canvasPos)>BASE_POINT_RADIUS/ camera.scale&&(mode===Mode.LINE||mode===Mode.CIRCLE)&&selectedPoint){
             handleDrawingLogic(canvasPos.x, canvasPos.y);
         }
         if(mode===Mode.POINT){
@@ -1196,7 +1201,7 @@ window.addEventListener("pointerup", (e) => {
     }
     if(e.pointerType === 'mouse' && !isPanning&&e.target === cvs){
         const canvasPos = screenToCanvas(e.clientX, e.clientY);
-        if(dist(pointerStartPos, canvasPos)>BASE_POINT_RADIUS&&(mode===Mode.LINE||mode===Mode.CIRCLE)&&selectedPoint){
+        if(dist(pointerStartPos, canvasPos)>BASE_POINT_RADIUS/ camera.scale&&(mode===Mode.LINE||mode===Mode.CIRCLE)&&selectedPoint){
             handleDrawingLogic(canvasPos.x, canvasPos.y);
         }
     }
@@ -1222,7 +1227,7 @@ window.addEventListener("wheel", (e) => {
     } else {
         camera.scale *= (1 + zoomSpeed);
     }
-    camera.scale = Math.max(0.1, Math.min(camera.scale, 100));
+    camera.clampScale();
     
     // 以鼠标位置为中心缩放：调整相机位置以保持缩放中心
     const centerX = window.innerWidth / 2;
@@ -2136,7 +2141,7 @@ function draw() {
             ctx.save();
             ctx.setLineDash([5 / camera.scale, 5 / camera.scale]);
             const clr="#fff8";
-            if(dist(selectedPoint, mousePoint)>BASE_SNAP_DIST){
+            if(dist(selectedPoint, mousePoint) > BASE_SNAP_DIST / camera.scale){
                 if(mode === Mode.LINE){
                     drawLine(new Line(selectedPoint, mousePoint), clr);
                 } else if(mode === Mode.CIRCLE){
@@ -2172,6 +2177,12 @@ function draw() {
     }
     if (draggingPoint) {
         if(draggingPoint.type.dof>0){
+            if (draggingPoint.type.dof === 1 && draggingPoint.ref) {
+                const parents = Array.isArray(draggingPoint.ref) ? draggingPoint.ref : [draggingPoint.ref];
+                parents.forEach(p => {
+                    if (p) highlightObj(p, "#ffff88");
+                });
+            }
             circles.forEach(c=>{
                 if(c.center===draggingPoint||c.p===draggingPoint){
                     highlightObj(c, "#ffffff");
