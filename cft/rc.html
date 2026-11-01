@@ -998,13 +998,20 @@ function handleDrawingLogic(mx, my) {
 function handleMovingLogic(mx, my) {
     const np = nearbyVisiblePoint(mx, my);
     if (np) {
+        if (np.type.dof === 0) {
+            highlightedObject = (highlightedObject === np) ? null : np;
+            draw();
+            return;
+        }
         draggingPoint = np;
+        cvs.style.cursor = 'grabbing';
         dragPoint(draggingPoint, mx, my);
         draw();
         
         const moveHandler = (ev) => {
             if (isMultiTouch) return; // 拖動中若變雙指則停止
             const cp = screenToCanvas(ev.clientX, ev.clientY);
+            cvs.style.cursor = 'grabbing';
             dragPoint(draggingPoint, cp.x, cp.y);
             draw();
         };
@@ -1014,6 +1021,7 @@ function handleMovingLogic(mx, my) {
             window.removeEventListener("pointerup", upHandler);
             window.removeEventListener("pointercancel", upHandler);
             draggingPoint = null;
+            cvs.style.cursor = 'auto';
             draw();
         };
 
@@ -1027,6 +1035,11 @@ function handleMovingLogic(mx, my) {
     if (obj) {
         highlightedObject = (highlightedObject === obj) ? null : obj;
         draw();
+    } else {
+        if (highlightedObject) {
+            highlightedObject = null;
+            draw();
+        }
     }
 }
 function handleHideLogic(mx, my) {
@@ -1073,12 +1086,11 @@ window.addEventListener("pointermove", (e) => {
     if(draggingPoint) return;
     const np = nearbyVisiblePoint(mx, my);
     
-    if(np?.type.dof==0 && mode===Mode.MOVE){
-        cvs.style.cursor = 'not-allowed';
-        draw();
-        return;
+    if (np && np.type.dof > 0 && mode === Mode.MOVE) {
+        cvs.style.cursor = 'grab';
+    } else {
+        cvs.style.cursor = isPanning ? 'grabbing' : 'auto';
     }
-    cvs.style.cursor = isPanning ? 'grabbing' : 'auto';
     hoveredPoint = np;
     draw();
 });
@@ -2060,6 +2072,7 @@ function drawCircle(circle, style = "#0ff") {
     ctx.restore();
 }
 function highlightObj(obj, color) {
+    if (!obj) return;
     ctx.save();
     ctx.shadowBlur = 15;
     ctx.shadowColor = color;
@@ -2096,6 +2109,15 @@ function draw() {
 
     if(mode===Mode.MOVE&&highlightedObject){
         const obj=highlightedObject;
+        if(obj instanceof Point){
+            highlightObj(obj, "#ffff00");
+            if(obj.ref){
+                const parents = Array.isArray(obj.ref) ? obj.ref : [obj.ref];
+                parents.forEach(p => {
+                    if (p) highlightObj(p, "#ffff00");
+                });
+            }
+        }
         if(obj instanceof Line){
             highlightObj(obj, "#ffff00");
             highlightObj(obj.p1, "#ffff00");
