@@ -1,6 +1,8 @@
+<!DOCTYPE html>
 <html>
     <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>1A2B</title>
         <style>
             .asd{
@@ -16,158 +18,188 @@
             .wer{
                 font-size:3vw;
                 overflow-wrap: break-word;
-                display: block;
                 position: absolute;
                 top: 1vw;
                 width: 50vw;
                 left: 48vw;
                 display: none;
             }
+            #z9{
+                color: #d00;
+            }
         </style>
     </head>
     <body>
-        <input id="z1" class="asd" type="text" style="width:30vw;">
+        <input id="z1" class="asd" type="text" inputmode="numeric" autocomplete="off" style="width:30vw;">
         <button id="z2" class="asd">enter</button>
         <br>
         <button id="z3" class="asd" onclick="eq()">restart</button>
         <button id="z6" class="asd">???</button>
-        <input id="z7" class="asd" style="width:20vw;" type="range" min=2 max=5 step=1>
+        <input id="z7" class="asd" style="width:20vw;" type="range" min="2" max="5" step="1" value="4">
         <span id="z8" class="asd"></span>
+        <div id="z9" class="asd"></div>
         <div id="z4" class="asd"></div>
         <div id="z5" class="wer"></div>
         <script>
-            var l,time,wq;
-            var q=[];
-            var a1=[];
-            var a2=[];
-            var d=0;
-            var an;
-            var qe=4;
-            var re = /^[0-9] .?[0-9]*/;
-            function eq(){
-                l=[];
-                for(let i=0;i<Math.pow(10,qe);i++){
-                    if(s(i)==0)l.push(String(i).padStart(qe,'0'));
+            const z1 = document.getElementById("z1");
+            const z2 = document.getElementById("z2");
+            const z4 = document.getElementById("z4");
+            const z5 = document.getElementById("z5");
+            const z6 = document.getElementById("z6");
+            const z7 = document.getElementById("z7");
+            const z8 = document.getElementById("z8");
+            const z9 = document.getElementById("z9");
+
+            let l = [];       // 所有合法答案
+            let a1 = [];      // 已猜過的數字
+            let a2 = [];      // 目前仍可能的答案
+            let time = 1;     // 第幾次猜
+            let wq = 0;       // 是否已猜中
+            let d = 0;        // 提示是否顯示中
+            let an = "";      // 正確答案
+            let qe = 4;       // 位數（一律是數字）
+
+            function eq() {
+                l = [];
+                const max = Math.pow(10, qe);
+                for (let i = 0; i < max; i++) {
+                    const t = String(i).padStart(qe, "0");
+                    if (s(t) == 0) l.push(t);
                 }
-                z4.innerHTML='';
-                z5.innerHTML='';
-                a1=[];
-                wq=0;
-                a2=Array.from(l);
-                z5.innerHTML='len:'+a2.length+'._.'+a2;
-                time=1;
-                let x=[0,1,2,3,4,5,6,7,8,9];
-                an=0;
-                for(let i=0;i<qe;i++){
-                    an*=10;
-                    let xc=parseInt(Math.random()*1000)%x.length;
-                    an+=x[xc];
-                    x.splice(xc,1);
+                z4.innerHTML = "";
+                z9.textContent = "";
+                z1.value = "";
+                a1 = [];
+                wq = 0;
+                time = 1;
+                a2 = Array.from(l);
+                updateHint();
+
+                // 隨機產生不重複的答案
+                const x = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+                an = "";
+                for (let i = 0; i < qe; i++) {
+                    const k = Math.floor(Math.random() * x.length);
+                    an += x[k];
+                    x.splice(k, 1);
                 }
-                an=String(an).padStart(qe,'0');
-                console.log(an);
+                z1.maxLength = qe;
                 z1.focus();
             }
-            eq();
-            z7.value=4;
-            z8.textContent=4;
-            z7.onchange=()=>{
-                qe=z7.value;
-                z8.textContent=qe;
+
+            function updateHint() {
+                // 只在提示顯示時才更新，避免 5 位數時白白組字串
+                if (d) z5.textContent = "len:" + a2.length + "._." + a2.join(", ");
+            }
+
+            z7.onchange = () => {
+                qe = parseInt(z7.value);
+                z8.textContent = qe;
                 eq();
-            }
-            z6.onclick=()=>{
-                if(d){
-                    z5.style.display="none";
-                    d^=1;
-                }
-                else{
-                    z5.style.display="block";
-                    d^=1;
-                }
-            }
-            z1.addEventListener("keyup", function(event) {
-                event.preventDefault();
-                if (event.keyCode === 13) {
-                    document.getElementById("z2").click();
-                }
+            };
+
+            z6.onclick = () => {
+                d ^= 1;
+                updateHint();
+                z5.style.display = d ? "block" : "none";
+            };
+
+            z1.addEventListener("keyup", (event) => {
+                if (event.key === "Enter") z2.click();
             });
-            z2.onclick=()=>{
+
+            z2.onclick = () => {
                 z1.focus();
-                if(wq)return;
-                let x=String(z1.value).padStart(qe,'0');
-                if(x.length>qe)return;
-                if(!re.test(z1.value)){
-                    if(s(x)==0){
-                        if(a1.includes(x))return;
-                        a1.push(x);
-                        z4.insertAdjacentHTML('beforeend',`<pre>${time}. ${x} ${c(x,an)[0]}A${c(x,an)[1]}B</pre>`);
-                        time++;
-                        var i=0;
-                        while(i<a2.length){
-                            if(c(a2[i],x)[0]!=c(x,an)[0]
-                             ||c(a2[i],x)[1]!=c(x,an)[1]){
-                                a2.splice(i,1);
-                            }
-                            else i++;
-                        }
-                        z5.innerHTML='len:'+a2.length+'._.'+a2;
-                        z1.value='';
-                        if(c(x,an)[0]==qe){
-                            z4.insertAdjacentHTML('beforeend',`<pre>恭喜猜中 您猜了${time-1}次</pre>`);
-                            wq=1;
-                        }
-                    }
+                if (wq) return;
+
+                const x = z1.value.trim();
+                if (!/^[0-9]+$/.test(x) || x.length !== qe) {
+                    z9.textContent = "請輸入 " + qe + " 位數字";
+                    return;
+                }
+                if (s(x)) {
+                    z9.textContent = "數字不能重複";
+                    return;
+                }
+                if (a1.includes(x)) {
+                    z9.textContent = "這個數字猜過了";
+                    return;
+                }
+                z9.textContent = "";
+
+                a1.push(x);
+                const fb = c(x, an);
+                z4.insertAdjacentHTML("beforeend", `<pre>${time}. ${x} ${fb[0]}A${fb[1]}B</pre>`);
+                time++;
+
+                // 只保留與這次回饋一致的候選答案
+                a2 = a2.filter((cand) => {
+                    const r = c(cand, x);
+                    return r[0] === fb[0] && r[1] === fb[1];
+                });
+                updateHint();
+                z1.value = "";
+
+                if (fb[0] === qe) {
+                    z4.insertAdjacentHTML("beforeend", `<pre>恭喜猜中 您猜了${time - 1}次</pre>`);
+                    wq = 1;
                 }
             };
-            function we(){
-                l.forEach(a=>{
-                    let e=Array.from(l);
-                    let t=0;
-                    while(1){
-                        var x=e[parseInt((e.length-1)/3)];
+
+            // 測試用：計算每個答案需要幾次才能猜中（目前沒有被呼叫）
+            function we() {
+                const q = [];
+                l.forEach((a) => {
+                    const e = Array.from(l);
+                    let t = 0;
+                    while (1) {
+                        const x = e[Math.floor((e.length - 1) / 3)];
                         t++;
-                        if(c(x,a)[0]==qe)break;
-                        var i=0;
-                        while(i<e.length){
-                            if(c(e[i],x)[0]!=c(x,a)[0]
-                             ||c(e[i],x)[1]!=c(x,a)[1]){
-                                e.splice(i,1);
-                            }
-                            else i++;
+                        if (c(x, a)[0] == qe) break;
+                        let i = 0;
+                        while (i < e.length) {
+                            if (c(e[i], x)[0] != c(x, a)[0]
+                             || c(e[i], x)[1] != c(x, a)[1]) {
+                                e.splice(i, 1);
+                            } else i++;
                         }
                     }
                     q.push(t);
                 });
                 console.log(q);
             }
-            function c(a,b){
-                a=String(a).padStart(qe,'0');
-                b=String(b).padStart(qe,'0');
-                if(s(a))return;
-                if(s(b))return;
-                var A=0,B=0;
-                for(let i=0;i<qe;i++){
-                    for(let j=0;j<qe;j++){
-                        if(a[i]==b[j]){
-                            if(i==j)A++;
+
+            function c(a, b) {
+                a = String(a).padStart(qe, "0");
+                b = String(b).padStart(qe, "0");
+                if (s(a)) return;
+                if (s(b)) return;
+                let A = 0, B = 0;
+                for (let i = 0; i < qe; i++) {
+                    for (let j = 0; j < qe; j++) {
+                        if (a[i] == b[j]) {
+                            if (i == j) A++;
                             else B++;
                         }
                     }
                 }
-                return [A,B];
+                return [A, B];
             }
-            function s(a){
-                a=String(a).padStart(qe,'0');
-                for(let i=0;i<qe-1;i++){
-                    for(let j=i+1;j<qe;j++){
-                        if(a[i]==a[j]){
-                            return 1;
-                        }
+
+            // 有重複數字回傳 1，否則 0
+            function s(a) {
+                a = String(a).padStart(qe, "0");
+                for (let i = 0; i < qe - 1; i++) {
+                    for (let j = i + 1; j < qe; j++) {
+                        if (a[i] == a[j]) return 1;
                     }
                 }
                 return 0;
             }
+
+            z7.value = 4;
+            z8.textContent = 4;
+            eq();
         </script>
     </body>
 </html>
