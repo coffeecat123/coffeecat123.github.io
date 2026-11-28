@@ -28,6 +28,13 @@
                 font-size:75px;
                 white-space: pre;
             }
+            #ans{
+                margin: 1px;
+                padding: 2px 10px;
+                background: rgb(255 192 203);
+                border: 0;
+                cursor: pointer;
+            }
             #qa{
                 display: flex;
                 align-content: center;
@@ -37,6 +44,7 @@
     </head>
     <body>
         <div id="qw"></div>
+        <div><button id="ans">顯示答案</button></div>
         <div id="qa">
             <canvas id="cv" class="cv"></canvas>
         </div>
@@ -48,6 +56,7 @@
             var sx=1000,sy=1000,kp=2,rr=6*kp;
             var ax,ay,bx,by,qq,ba,lq,ll,aa,lv,cc,wx,wy;
             var tch=[];
+            var anim=0,animId=0;
             var ta="You Pass\nclick to next";
             const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(navigator.userAgent.toLowerCase());
             cv.width=sx;
@@ -55,7 +64,7 @@
             ctx.lineWidth=4*kp;
             cv.style.width=sx/2+"px";
             cv.style.height=sy/2+"px";
-            lv=getCookie('lv');
+            lv=parseInt(getCookie('lv'));
             if(lv!=-1){
                 for(let i=1;i<lv-1;i++){
                     qww(qw.childElementCount+1);
@@ -67,6 +76,11 @@
             }
             qww(qw.childElementCount+1);
             start();
+            setInterval(()=>{
+                for(let i=0;i<qw.children.length;i++){
+                    qw.children[i].style.background=(Number(qw.children[i].textContent)==lv-1)?"rgb(0 255 255)":"rgb(0 128 128)";
+                }
+            },100);
             function getCookie(name) {
                 var value = `; ${document.cookie}`;
                 var parts = value.split(`; ${name}=`);
@@ -83,14 +97,6 @@
                     start();
                     
                 }
-                setInterval(()=>{
-                    if(e==lv-1){
-                        w.style.background="rgb(0 255 255)";
-                    }
-                    else{
-                        w.style.background="rgb(0 128 128)";
-                    }
-                },100);
             }
             cv.addEventListener("pointerdown",(e)=>{
                 if(isMobile){
@@ -122,12 +128,14 @@
                 }
             });
             function qwe(e){
+                if(anim)return;   // 答案動畫播放中不能拖曳
                 // 如果是多指操作（縮放），直接跳過遊戲邏輯
                 if (e.touches && e.touches.length > 1) return;
 
                 const rect = cv.getBoundingClientRect();
-                const clientX = e.clientX || (e.touches && e.touches[0].clientX);
-                const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+                const pt0 = (e.touches && e.touches[0]) || e;
+                const clientX = pt0.clientX;
+                const clientY = pt0.clientY;
                 
                 // 計算縮放後的座標
                 let x = (clientX - rect.left) * (sx / rect.width);
@@ -161,8 +169,9 @@
                         return;
                     }
 
-                    const mX = ((ev.clientX || ev.touches[0].clientX) - rect.left) * (sx / rect.width);
-                    const mY = ((ev.clientY || ev.touches[0].clientY) - rect.top) * (sy / rect.height);
+                    const mp = (ev.touches && ev.touches[0]) || ev;
+                    const mX = (mp.clientX - rect.left) * (sx / rect.width);
+                    const mY = (mp.clientY - rect.top) * (sy / rect.height);
                     
                     // 阻止單指滑動導致頁面滾動
                     if(ev.cancelable) ev.preventDefault();
@@ -233,6 +242,8 @@
                 }
             }
             function start(){
+                cancelAnimationFrame(animId);
+                anim=0;
                 let yq=Date.now();
                 cv.onmousedown=cv.ontouchstart='';
                 cv.onmousemove=cv.ontouchmove='';
@@ -252,89 +263,46 @@
                 for(let i=0;i<t.length;i++){
                     t[i].remove();
                 }
-                for(let i=0;i<qq;i++){
-                    ax.push(parseInt(Math.random()*10000)%sx);
-                    ay.push(parseInt(Math.random()*10000)%sy);
-                }
-                let w=[],p=[];
-                for(let i=0;i<qq-1;i++){
-                    for(let k=i+1;k<qq;k++){
-                        w.push((ax[i]-ax[k])*(ax[i]-ax[k])+(ay[i]-ax[k])*(ay[i]-ax[k]));
-                        p.push([i,k]);
-                    }
-                }
-                let q=qq*(qq-1)/2;
-                /*
-                for(let i=1;i<q;i++){
-                    for(let k=0;k<q-i;k++){
-                        if(w[k+1]<w[k]){
-                            let t=w[k+1];
-                            w[k+1]=w[k];
-                            w[k]=t;
-                            t=p[k+1];
-                            p[k+1]=p[k];
-                            p[k]=t;
-                        }
-                    }
-                }
-                */
-                var a=w;
-                var len=a.length;
-                var b=[];
-                var c=[];
-                for(let i=0;i<len;i++)b.push(0);
-                for(let i=0;i<len;i++)c.push([]);
-                for(let seg=1;seg<len;seg+=seg){
-                    for(let start=0;start<len;start+=seg+seg){
-                        let low=start,mid=Math.min(start+seg,len),high=Math.min(start+seg+seg,len);
-                        let k=low;
-                        let start1=low,end1=mid;
-                        let start2=mid,end2=high;
-                        while(start1<end1&&start2<end2){
-                            if(a[start1]<a[start2]){
-                                c[k]=p[start1];
-                                b[k++]=a[start1++];
-                            }
-                            else{
-                                c[k]=p[start2];
-                                b[k++]=a[start2++];
-                            }
-                        }
-                        while(start1<end1){
-                            c[k]=p[start1];
-                            b[k++]=a[start1++];
-                        }
-                        while(start2<end2){
-                            c[k]=p[start2];
-                            b[k++]=a[start2++];
-                        }
-                    }
-                    let temp=a;
-                    a=b;
-                    b=temp;
-                    let temp1=p;
-                    p=c;
-                    c=temp1;
-                }
-                for(let i=0;i<q;i++){
-                    ll.push(p[i]);
-                    if(ch1()){
-                        ll.splice(ll.length-1,1);
-                    }
-                }
-                wx=[];
-                wy=[];
-                for(let i=0;i<qq;i++){
-                    wx.push(ax[i]);
-                    wy.push(ay[i]);
-                }
-                do{
+                const randPts=()=>{
                     ax=[];
                     ay=[];
-                    for(let i=0;i<qq;i++){
-                        ax.push(parseInt(Math.random()*10000)%sx);
-                        ay.push(parseInt(Math.random()*10000)%sy);
+                    const used=new Set();
+                    while(ax.length<qq){
+                        const x=Math.floor(Math.random()*sx),y=Math.floor(Math.random()*sy);
+                        const key=x+","+y;
+                        if(used.has(key))continue;   // 避免兩點座標相同
+                        used.add(key);
+                        ax.push(x);
+                        ay.push(y);
                     }
+                };
+                randPts();
+                // 所有點對依距離由短到長排序（修正原本 ay[i]-ax[k] 的筆誤）
+                let p=[];
+                for(let i=0;i<qq-1;i++){
+                    for(let k=i+1;k<qq;k++){
+                        p.push([i,k,(ax[i]-ax[k])**2+(ay[i]-ay[k])**2]);
+                    }
+                }
+                p.sort((u,v)=>u[2]-v[2]);
+                // 逐邊加入：只和已加入的邊比較，沒交叉才保留 → 保證是平面圖
+                for(let i=0;i<p.length;i++){
+                    const e=p[i];
+                    let ok=true;
+                    for(let j=0;j<ll.length;j++){
+                        if(ch2(ax[e[0]],ay[e[0]],ax[e[1]],ay[e[1]],ax[ll[j][0]],ay[ll[j][0]],ax[ll[j][1]],ay[ll[j][1]])){
+                            ok=false;
+                            break;
+                        }
+                    }
+                    if(ok)ll.push([e[0],e[1]]);
+                }
+                // 保存「答案」座標
+                wx=ax.slice();
+                wy=ay.slice();
+                // 重新打亂，直到出現交叉
+                do{
+                    randPts();
                 }while(!ch1());
                 console.log(Date.now()-yq);
                 ch1();
@@ -359,30 +327,36 @@
                 return a;
             }
             function ch2(x1,y1,x2,y2,x3,y3,x4,y4){
-                if(x1==x2&&y1==y2)return 0;
-                if(x1==x3&&y1==y3)return 0;
-                if(x1==x4&&y1==y4)return 0;
-                if(x2==x3&&y2==y3)return 0;
-                if(x2==x4&&y2==y4)return 0;
-                if(x3==x4&&y1==y4)return 0;
-                var a=y1-y2;
-                var b=x2-x1;
-                var c=y1*x2-x1*y2;
-                var d=y3-y4;
-                var e=x4-x3;
-                var f=y3*x4-x3*y4;
-                var z=b*d-a*e;
-                var x=(f*b-c*e)/z;
-                var y=(c*d-a*f)/z;
-                if(x>Math.max(x1,x2))return 0;
-                if(x<Math.min(x1,x2))return 0;
-                if(y>Math.max(y1,y2))return 0;
-                if(y<Math.min(y1,y2))return 0;
-                if(x>Math.max(x3,x4))return 0;
-                if(x<Math.min(x3,x4))return 0;
-                if(y>Math.max(y3,y4))return 0;
-                if(y<Math.min(y3,y4))return 0;
-                return 1;
+                // 回傳 1 代表兩線段「真的相交」（含 T 字接觸、共線重疊），共用端點但不重疊則回傳 0
+                // 先用包圍盒快速排除
+                if(Math.max(x1,x2)<Math.min(x3,x4)||Math.max(x3,x4)<Math.min(x1,x2))return 0;
+                if(Math.max(y1,y2)<Math.min(y3,y4)||Math.max(y3,y4)<Math.min(y1,y2))return 0;
+                // 共用端點：只有「共線且朝同一方向」才算重疊
+                const sh=[
+                    [x1,y1,x2,y2,x3,y3,x4,y4],
+                    [x1,y1,x2,y2,x4,y4,x3,y3],
+                    [x2,y2,x1,y1,x3,y3,x4,y4],
+                    [x2,y2,x1,y1,x4,y4,x3,y3]
+                ];
+                for(let i=0;i<4;i++){
+                    const [sx_,sy_,ox1,oy1,tx,ty,ox2,oy2]=sh[i];
+                    if(sx_==tx&&sy_==ty){
+                        const d1x=ox1-sx_,d1y=oy1-sy_,d2x=ox2-sx_,d2y=oy2-sy_;
+                        return (d1x*d2y-d1y*d2x==0&&d1x*d2x+d1y*d2y>0)?1:0;
+                    }
+                }
+                const cr=(ax_,ay_,bx_,by_,cx_,cy_)=>(bx_-ax_)*(cy_-ay_)-(by_-ay_)*(cx_-ax_);
+                const on=(px,py,qx,qy,rx,ry)=>Math.min(px,qx)<=rx&&rx<=Math.max(px,qx)&&Math.min(py,qy)<=ry&&ry<=Math.max(py,qy);
+                const d1=cr(x3,y3,x4,y4,x1,y1);
+                const d2=cr(x3,y3,x4,y4,x2,y2);
+                const d3=cr(x1,y1,x2,y2,x3,y3);
+                const d4=cr(x1,y1,x2,y2,x4,y4);
+                if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return 1;
+                if(d1==0&&on(x3,y3,x4,y4,x1,y1))return 1;
+                if(d2==0&&on(x3,y3,x4,y4,x2,y2))return 1;
+                if(d3==0&&on(x1,y1,x2,y2,x3,y3))return 1;
+                if(d4==0&&on(x1,y1,x2,y2,x4,y4))return 1;
+                return 0;
             }
             function qsa(){
                 cv.onmousedown=cv.ontouchstart='';
@@ -409,6 +383,7 @@
                 }
                 setTimeout(()=>{
                     var t=document.querySelector(".t");
+                    if(!t)return;
                     t.innerHTML+=ta[a];
                     pt(a+1);
                 },100);
@@ -419,20 +394,37 @@
                     start();
                 }
             }
-            /*
-            document.body.onkeydown=(k)=>{
-                if(k.keyCode==46){
-                    ax=[];
-                    ay=[];
+            // 顯示答案：把所有點放回出題時保存的零交叉座標
+            function showAnswer(){
+                if(cc!=0||ba!=-1||anim)return;   // 已過關、拖曳中或動畫中不動作
+                const sxs=ax.slice(),sys=ay.slice();
+                const t0=performance.now(),dur=900;
+                anim=1;
+                const step=(now)=>{
+                    const p=Math.min(Math.max((now-t0)/dur,0),1);
+                    const e=1-Math.pow(1-p,3);   // easeOutCubic：先快後慢
                     for(let i=0;i<qq;i++){
-                        ax.push(wx[i]);
-                        ay.push(wy[i]);
+                        ax[i]=sxs[i]+(wx[i]-sxs[i])*e;
+                        ay[i]=sys[i]+(wy[i]-sys[i])*e;
                     }
-                    ch1();
+                    ch1();   // 每一幀重算，紅線會逐漸變綠
                     qaz();
-                }
+                    if(p<1){
+                        animId=requestAnimationFrame(step);
+                    }
+                    else{
+                        anim=0;
+                    }
+                };
+                animId=requestAnimationFrame(step);
             }
-            */
+            document.querySelector("#ans").onclick=(e)=>{
+                e.stopPropagation();       // 避免觸發 body 的「點擊進下一關」
+                showAnswer();
+            };
+            document.body.onkeydown=(k)=>{
+                if(k.keyCode==46)showAnswer();   // Delete 鍵也可以
+            };
         </script>
     </body>
 </html>
