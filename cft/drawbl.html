@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html>
     <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>?</title>
         <style>
 body{
@@ -10,7 +12,13 @@ body{
     font-family: "Comic Sans MS", 標楷體;
 }
 #cvs{
-    height: 500px;
+    width: min(500px, calc(100vw - 16px));
+    height: auto;
+    flex: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 #wl{
     display: flex;
@@ -48,10 +56,7 @@ body{
         <script>
 var cvs=$("#cvs");
 var ctx=cvs.getContext("2d");
-var pnt=[],md=0,ti=cvs.width/cvs.offsetWidth;
-
-const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(navigator.userAgent.toLowerCase());
-
+var md=0;
 
 class point{
     constructor(x,y){
@@ -59,95 +64,80 @@ class point{
         this.y=y;
     }
 }
+// 螢幕座標 -> 畫布座標（每次都重新量，視窗大小改變也不會歪）
+function toCanvas(e){
+    const r=cvs.getBoundingClientRect();
+    return new point((e.clientX-r.left)*cvs.width/r.width,
+                     (e.clientY-r.top)*cvs.height/r.height);
+}
+function label(text){
+    ctx.font="40px sans-serif";
+    ctx.fillStyle="#0f0";
+    ctx.fillText(text,10,50);
+}
 document.onkeydown=(e)=>{
-    if(e.key=='f'){
-        if(pnt.length!=0)return;
-        pds=[];
+    // Ctrl+F 之類的快捷鍵不要清畫面；畫到一半也不清
+    if(e.ctrlKey||e.metaKey||e.altKey||md)return;
+    if(e.key.toLowerCase()=='f'){
         bk();
         draw();
+        label("score:");
     }
 };
-cvs.addEventListener(mt_switch("mousedown"),(e)=>{
-    if(md)return;
+// 用 pointer events，滑鼠、觸控、觸控筆共用一套
+cvs.onpointerdown=(e)=>{
+    if(md||!e.isPrimary||e.button!==0)return;
     md=1;
+    cvs.setPointerCapture(e.pointerId);
     bk();
     draw();
-    ctx.fillStyle="#0f0";
-    ctx.fillText(`score:`,10,50);
-    let x1,y1;
-    let x,y;
-    if(isMobile){
-        e.preventDefault();
-        x1=e.changedTouches[0].pageX;
-        y1=e.changedTouches[0].pageY;
-        x=e.changedTouches[0].pageX-cvs.offsetLeft;
-        y=e.changedTouches[0].pageY-cvs.offsetTop;
-    }
-    else{
-        x1=e.pageX;
-        y1=e.pageY;
-        x=e.offsetX;
-        y=e.offsetY;
-    }
-    x*=ti;y*=ti;
-    let f1,f2;
-    let pp=[new point(x,y)];
+    label("score:");
+    let p=toCanvas(e);
+    const pp=[p];
     ctx.strokeStyle="#888";
     ctx.lineCap="round";
     ctx.lineWidth=3;
-    document.addEventListener(mt_switch("mousemove"),f1=(e1)=>{
-        let x2,y2;
-        if(isMobile){
-            x2=e1.changedTouches[0].pageX;
-            y2=e1.changedTouches[0].pageY;
-        }
-        else{
-            x2=e1.pageX;
-            y2=e1.pageY;
-        }
-        let xa=x+(x2-x1)*ti,
-            ya=y+(y2-y1)*ti;
+    const move=(e1)=>{
+        if(e1.pointerId!==e.pointerId)return;
+        const q=toCanvas(e1);
         ctx.beginPath();
-        ctx.moveTo(x,y);
-        ctx.lineTo(xa,ya);
+        ctx.moveTo(p.x,p.y);
+        ctx.lineTo(q.x,q.y);
         ctx.stroke();
-        pp.push(new point(xa,ya));
-        x=xa;
-        y=ya;
-        x1=x2;
-        y1=y2;
-    });
-    document.addEventListener(mt_switch("mouseup"),f2=()=>{
-        document.removeEventListener(mt_switch("mouseup"),f2);
-        document.removeEventListener(mt_switch("mousemove"),f1);
-        let a=new point(0,0),r=0,w=0,pl=pp.length;
+        pp.push(q);
+        p=q;
+    };
+    const stop=()=>{
+        cvs.removeEventListener("pointermove",move);
+        cvs.removeEventListener("pointerup",up);
+        cvs.removeEventListener("pointercancel",stop);
         md=0;
-        for(let i in pp){
-            a.x+=pp[i].x;
-            a.y+=pp[i].y;
-        }
-        a.x/=pl;
-        a.y/=pl;
-        for(let i in pp){
-            r+=distance(a,pp[i]);
-        }
-        r/=pl;
-        for(let i in pp){
-            w+=distance(a,pp[i])**2;
-        }
-        w=(w/pl-r**2)**0.5/r;
-        let score = getCircularityScore(pp);
-        console.log(`分數: ${score}`);
-        if(isNaN(score))return;
-        drawpnt(a);
-        ctx.strokeStyle="#eee";
-        ctx.beginPath();
-        ctx.arc(a.x,a.y,r,0,2*Math.PI);
-        ctx.stroke();
-        ctx.fillStyle="#0f0";
-        ctx.fillText(`score: ${score}`,10,50);
-    });
-});
+    };
+    const up=(e1)=>{
+        if(e1.pointerId!==e.pointerId)return;
+        stop();
+        finish(pp);
+    };
+    cvs.addEventListener("pointermove",move);
+    cvs.addEventListener("pointerup",up);
+    // 手勢被瀏覽器接管時不會有 pointerup，要在這裡解除，不然 md 會卡住
+    cvs.addEventListener("pointercancel",stop);
+};
+function finish(pp){
+    if(pp.length<3)return;  // 點一下不算
+    const score=getCircularityScore(pp);
+    console.log(`分數: ${score}`);
+    if(isNaN(score))return;
+    const a=calculateCenter(pp);
+    const r=calculateAverageRadius(pp,a);
+    drawpnt(a);
+    ctx.strokeStyle="#eee";
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.arc(a.x,a.y,r,0,2*Math.PI);
+    ctx.stroke();
+    label(`score: ${score}`);
+}
 function calculateCenter(points) {
     const sumX = points.reduce((sum, point) => sum + point.x, 0);
     const sumY = points.reduce((sum, point) => sum + point.y, 0);
@@ -171,7 +161,9 @@ function calculateAverageRadius(points, center) {
 function calculateDeviations(points, center, estimatedRadius) {
     return points.map(point => {
         const distance = calculateDistance(point, center);
-        return Math.abs(distance - estimatedRadius);
+        // 保留正負號：之後取標準差（平均約 0）就等於 RMS，
+        // 才量得出真正的誤差。原本取絕對值，半徑忽大忽小的歪圈反而會是 0 誤差。
+        return distance - estimatedRadius;
     });
 }
 
@@ -199,11 +191,11 @@ function calculateLinearity(points) {
     const varY = (sumY2 - sumY * sumY / n) / (n - 1);
 
     const trace = varX + varY;
-    const det = varX * varY - covXY * covXY;
-    const lambda1 = (trace + Math.sqrt(trace * trace - 4 * det)) / 2;
-    const lambda2 = (trace - Math.sqrt(trace * trace - 4 * det)) / 2;
-
-    return (lambda1 - lambda2) / (lambda1 + lambda2);
+    // 兩個特徵值的差 lambda1 - lambda2 = sqrt((varX-varY)^2 + 4*cov^2)。
+    // 原本用 trace^2 - 4*det 相減，接近正圓時會因為浮點誤差變成負數，sqrt 得到 NaN，
+    // 結果越圓越拿不到分數。
+    const diff = Math.sqrt((varX - varY) ** 2 + 4 * covXY * covXY);
+    return diff / trace;
 }
 
 function getCircularityScore(points) {
@@ -228,8 +220,10 @@ function calculateCircularityScore(standardDeviation, estimatedRadius, points) {
 
 function calculateExponentialScore(circularityScore) {
     // 使用更敏感的指數函數
-    const k = 20; // 增加 k 值使曲線更陡峭
-    const threshold = 0.9; // 設定一個閾值，超過這個值的圓形度將獲得額外獎勵
+    // 改成 RMS 之後誤差變大了，這兩個值是用模擬的手繪圓重新校正的，
+    // 讓一般圓的分數和舊版差不多（原本 k = 20、threshold = 0.9）
+    const k = 16;
+    const threshold = 0.86; // 超過這個值的圓形度將獲得額外獎勵
     
     let score;
     if (circularityScore > threshold) {
@@ -244,17 +238,8 @@ function calculateExponentialScore(circularityScore) {
     const exponentialValue = Math.exp(k * score) - 1;
     const maxValue = Math.exp(k) - 1;
     
-    // 將結果映射到 0 到 1,000,000 範圍
+    // 將結果映射到 0 到 1000 範圍
     return Math.round((exponentialValue / maxValue) * 1000);
-}
-function mt_switch(a){
-    if(isMobile){
-        if(a=="mousemove")return "touchmove";
-        if(a=="mousedown")return "touchstart";
-        if(a=="mouseup")return "touchend";
-        if(a=="click")return "touchend";
-    }
-    return a;
 }
 function midpnt(p1,p2){
     return new point((p1.x+p2.x)/2,(p1.y+p2.y)/2);
@@ -335,11 +320,7 @@ function bk(){
 }
 bk();
 draw();
-ctx.font="40px sans-serif";
-ctx.fillStyle="#0f0";
-ctx.beginPath();
-ctx.fillText(`score:`,10,50);
-ctx.fill();
+label("score:");
         </script>
     </body>
 </html>
