@@ -13,18 +13,47 @@ body{
     cursor: grab;
     background: #eee;
     height: 500px;
+    flex: none;
 }
-#txt {
-    overflow-wrap: unset;
-    overflow: auto;
-    white-space: nowrap;
-    outline: none;
-    font-size: 25px;
+#edit {
+    position: relative;
+    flex: none;
+    width: 450px;
     height: 400px;
-    min-width: 400px;
-    max-width: 500px;
     background: #303030;
     margin-left: 5px;
+}
+#hl, #txt {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 4px;
+    border: 0;
+    font-size: 25px;
+    line-height: 1.3;
+    letter-spacing: 0;
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+}
+#hl {
+    color: #eee;
+    overflow: hidden;
+    pointer-events: none;
+}
+#txt {
+    background: transparent;
+    color: transparent;
+    caret-color: #eee;
+    resize: none;
+    outline: none;
+}
+#txt::selection {
+    background: rgba(120, 160, 255, 0.35);
 }
 #clrs{
     width: 200px;
@@ -43,6 +72,7 @@ body{
 }
 .cdn {
     display: flex;
+    position: relative;
 }
 #dv1 {
     pointer-events: none;
@@ -107,6 +137,54 @@ input:checked + .slider:before {
 .slider.round:before {
   border-radius: 50%;
 }
+.mk {
+    background: rgba(255, 200, 0, 0.45);
+}
+#info {
+    color: #eee;
+    font-size: 18px;
+    margin: 6px 0;
+    min-height: 1.6em;
+}
+#exl, #pml {
+    color: #eee;
+    font-size: 20px;
+    margin-left: 12px;
+}
+.exbtn {
+    font-size: 20px;
+    min-width: 40px;
+    margin-left: 6px;
+    cursor: pointer;
+}
+.exbtn.on {
+    background: #2196F3;
+    color: #fff;
+}
+#help {
+    color: #eee;
+    font-size: 18px;
+    line-height: 1.6;
+    max-width: 1100px;
+    margin-top: 10px;
+    padding: 8px 16px;
+    background: #202020;
+    border-radius: 6px;
+}
+#help summary {
+    cursor: pointer;
+    font-size: 22px;
+}
+#help code {
+    font-family: monospace;
+    background: #303030;
+    padding: 0 4px;
+    border-radius: 3px;
+}
+#help ul {
+    margin: 4px 0 10px 0;
+    padding-left: 24px;
+}
 .trn{
     color: #e93af4;
 }
@@ -126,19 +204,82 @@ input:checked + .slider:before {
             <div id="dv1">Wrong!</div>
             <canvas id="cvs" width="1000" height="1000"></canvas>
             <div id="clrs"></div>
-            <div id="txt" contenteditable></div>
+            <div id="edit">
+                <pre id="hl" aria-hidden="true"></pre>
+                <textarea id="txt" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off"></textarea>
+            </div>
         </div>
+        <div id="info"></div>
         <label class="switch">
             <input id="ipt1" type="checkbox" checked>
             <span class="slider round"></span>
         </label>
         <input id="rng" type="range" min="3" max="10" step="0.1" value="6">
+        <span id="exl">example:</span><span id="exs"></span>
+        <br>
+        <span id="pml">顯示所有點:</span><span id="pms"></span><button id="newf" class="exbtn" title="在最後面開一個新的面">新增一個面</button>
+        <details id="help" open>
+            <summary>規則與寫法</summary>
+            <b>基本格式</b>
+            <ul>
+                <li>整體是 <code>點的清單 / 面的清單</code>，中間只能有一個 <code>/</code>。</li>
+                <li>項目之間用 <code>,</code> 分隔。空白和換行會被忽略，所以可以自由換行排版。</li>
+                <li>寫錯時畫面會出現紫色的 <code>Wrong!</code>，改對就會消失。</li>
+            </ul>
+            <b>點的清單（<code>/</code> 前面）</b>
+            <ul>
+                <li>每個項目是 <code>編號 + 方向</code>，例如 <code>0c</code>：從第 0 號點出發，往 c 方向走一段距離，得到一個新的點。</li>
+                <li>第 0 號點是起點（畫面上顯示的 x、y 座標），拖曳畫布可以移動它。新的點依序編成 1、2、3…。</li>
+                <li>編號只能用已經存在的點，也就是只能參考前面出現過的項目。</li>
+            </ul>
+            <b>方向</b>
+            <ul>
+                <li><code>a b c d e f</code>：六角形的六個頂點，a 上、b 右上、c 右下、d 下、e 左下、f 左上。</li>
+                <li><code>g h i j k l</code>：相鄰六角形的中心，g 右上、h 右、i 右下、j 左下、k 左、l 左上。</li>
+                <li><code>m</code>：原地不動，就是該點本身。</li>
+            </ul>
+            <b>面的清單（<code>/</code> 後面）</b>
+            <ul>
+                <li>每個面是 <code>頂點.頂點.頂點+顏色</code>，頂點之間用 <code>.</code> 連接，最後用 <code>+</code> 接顏色。</li>
+                <li>面的頂點也是 <code>編號 + 方向</code>，意思是以該編號的點為中心，往該方向偏移一小段（比點的距離短，長短由滑桿決定）。</li>
+                <li>頂點依序連起來，最後自動封閉成一個多邊形，並填上顏色。</li>
+                <li>後面寫的面會蓋在前面的面上面。</li>
+            </ul>
+            <b>顏色</b>
+            <ul>
+                <li>可以用左邊色表裡的代號（<code>a</code>~<code>k</code>，例如 <code>+d</code>），或直接寫色碼（例如 <code>+#e0e</code>）。</li>
+            </ul>
+            <b>操作</b>
+            <ul>
+                <li>拖曳畫布：移動起點。滾輪：以游標位置為中心縮放。</li>
+                <li>滑桿：調整面的大小（數字越大，面越小）。開關：顯示或隱藏面的黑色外框。</li>
+                <li>上方 example 的 1、2、3：載入範例，視角會回到初始位置。</li>
+            </ul>
+            <b>範例 1 的拆解</b>
+            <ul>
+                <li><code>0c,1e,2e/</code>：點 1 = 從 0 往 c；點 2 = 從 1 往 e；點 3 = 從 2 往 e。</li>
+                <li><code>0a.0f.1f.2g.2b.1b+d</code>：由這六個頂點連成一個面，填上顏色 d。</li>
+                <li>接著的 <code>0f.1f.1k.0d.2d.2e+e</code> 和 <code>0d.0i.2b.1b.1c.2d+f</code> 各是一個面，顏色分別是 e 和 f。</li>
+            </ul>
+        </details>
         <script>
 var ipt1=document.querySelector("#ipt1");
 var clrs=document.querySelector("#clrs");
 var dv1=document.querySelector("#dv1");
 var rng=document.querySelector("#rng");
 var txt=document.querySelector("#txt");
+var hl=document.querySelector("#hl");
+var lastHl=null;
+var info=document.querySelector("#info");
+var dragging=false,valid=false;
+var toks=[],tposs=[];          // 編輯器裡的每個項目，以及它在畫布上的位置
+var hotPos=null,hotToks=[],hotKey="";  // 滑鼠移到畫布上的點
+var caretIdx=-1;               // 編輯器游標所在的項目
+var pmode=0;                   // 0 關閉 / 1 顯示可新增的點 / 2 顯示面的頂點
+var cands=[],candHover=null,candKey="";
+var defColor="c";              // 用點選新增面時預設的顏色
+var dirName={a:"上",b:"右上",c:"右下",d:"下",e:"左下",f:"左上",
+    g:"右上格",h:"右",i:"右下格",j:"左下格",k:"左",l:"左上格",m:"原地"};
 var cvs=document.querySelector("#cvs");
 var ctx=cvs.getContext("2d");
 var pnts,ln,ti=cvs.width/cvs.offsetWidth;
@@ -170,6 +311,10 @@ rng.oninput=()=>{
     dw();
 };
 cvs.onmousedown=(e)=>{
+    e.preventDefault();
+    dragging=true;
+    resetHot();
+    candKey="";
     let x1=e.pageX,y1=e.pageY,
         _x=st.x,_y=st.y;
     document.onmousemove=(f)=>{
@@ -178,16 +323,25 @@ cvs.onmousedown=(e)=>{
         st.y=_y+(y2-y1)*ti;
         dw();
     };
-    document.onmouseup=()=>{
+    document.onmouseup=(f)=>{
+        dragging=false;
         document.onmousemove="";
         document.onmouseup="";
+        // 幾乎沒移動 = 點擊：把滑鼠下的候選點輸入到編輯器
+        if(pmode&&candHover&&Math.hypot(f.pageX-x1,f.pageY-y1)<4)pickCand(candHover);
     };
 };
 cvs.onwheel=(e)=>{
+    dragging=false;
+    resetHot();
+    candKey="";
     document.onmousemove="";
     document.onmouseup="";
     if(e.ctrlKey)return;
-    let a=e.wheelDeltaY,
+    e.preventDefault();
+    let a=-e.deltaY;
+    if(a==0)return;
+    let
         x=e.offsetX*ti,
         y=e.offsetY*ti,
         b=rr,
@@ -201,157 +355,444 @@ cvs.onwheel=(e)=>{
     ra=R*rr;
     dw();
 };
-function hilit(ky){
-    ky=ky.replace(/ /g, "");
-    let s=ky.split("/");
-    if(s.length>=3)return;
-    let s1=s[0],s2=s[1];
-    let r1=s1.split(","),r2=s2.split(",");
-    let qq="";
-    let qr={
-        ",":`<font class="cmm">,</font>`,
-        "+":`<font class="cmm">+</font>`,
-        "/":`<font class="cmm">/</font>`,
-        ".":`<font class="cmm">.</font>`
-    };
-    let e_=1;
-    txt.innerHTML="";
-    function crt(){
-        let a=document.createElement("div");
-        a.innerHTML=qq;
-        qq="";
-        txt.append(a);
-    }
-    function wio(){
-        if(ky.substring(0,e_).includes("\n")){
-            ky=ky.replace("\n"," ");
-            crt();
-        }
-    }
-    for(let i in r1){
-        if(r1[i]=="")continue;
-        let x=r1[i];
-        let a=Math.floor(x.substring(0,x.length-1)),
-            b=x.substring(x.length-1);
-        qq+=`<font class="num">${a}</font><font class="trn">${b}</font>`;
-        e_+=x.length;
-        wio();
-        if(i<r1.length-1){
-            qq+=qr[","];
-            e_++;
-            wio();
-        }
-    }
-    qq+=qr["/"];
-    e_++;
-    wio();
-    for(let i in r2){
-        if(r2[i]=="")continue;
-        let a=r2[i].split("+")[0],b=r2[i].split("+")[1];
-        let c=a.split(".");
-        for(let i in c){
-            let x=c[i];
-            let g=Math.floor(x.substring(0,x.length-1)),
-                h=x.substring(x.length-1);
-            qq+=`<font class="num">${g}</font><font class="trn">${h}</font>`;
-            e_+=x.length;
-            wio();
-            if(i<c.length-1){
-                qq+=qr["."];
-                e_++;
-                wio();
+// ===== 編輯器 <-> 畫布 互相標示 =====
+// 把文字切成項目（點清單的 "0c"、面的頂點 "2g"），記下它在文字裡的位置。
+// 位置 off~end 是這個項目的原始字串範圍（不含前後的分隔符號）。
+function scanTokens(t){
+    const out=[];
+    let sec=1,inClr=false,tok="",start=0,pc=0;
+    function flush(end){
+        if(tok&&!inClr){
+            const core=tok.replace(/\s/g,"");
+            if(core){
+                const num=core.slice(0,-1);
+                out.push({
+                    off:start,end:end,core:core,
+                    kind:sec==1?"p":"f",
+                    idx:num===""?0:Math.floor(num),
+                    dir:core.slice(-1),
+                    pi:sec==1?++pc:-1
+                });
             }
         }
-        qq+=qr["+"];
-        qq+=`<font class="clr">${b}</font>`;
-        e_+=b.length+1;
-        wio();
-        if(i<r2.length-1){
-            qq+=qr[","];
-            e_++;
-            wio();
+        tok="";
+    }
+    for(let i=0;i<t.length;i++){
+        const ch=t[i];
+        if(",./+".includes(ch)){
+            flush(i);
+            if(ch=="/"){sec=2;inClr=false;}
+            else if(ch==",")inClr=false;
+            else if(ch=="+")inClr=(sec==2);
+            start=i+1;
+        }else tok+=ch;
+    }
+    flush(t.length);
+    return out;
+}
+// 項目在畫布上的位置（要在 dd 畫完之後呼叫）
+function tokPos(t){
+    if(t.kind=="p")return pnts[t.pi]||null;
+    const b=pnts[t.idx];
+    return b?(pnt(b.x,b.y,ra*rb,t.dir)||null):null;
+}
+function ring(x,y,r,color,lw){
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.lineWidth=lw;
+    ctx.strokeStyle=color;
+    ctx.stroke();
+}
+function tag(x,y,text,color){
+    ctx.font="bold 28px sans-serif";
+    ctx.lineJoin="round";
+    const w=ctx.measureText(text).width;
+    let tx=x+18,ty=y-18;
+    if(tx+w>cvs.width-10)tx=x-18-w;
+    if(ty<30)ty=y+40;
+    ctx.lineWidth=6;
+    ctx.strokeStyle="#fff";
+    ctx.strokeText(text,tx,ty);
+    ctx.fillStyle=color;
+    ctx.fillText(text,tx,ty);
+}
+function drawMarks(){
+    if(!valid)return;
+    // 編輯器游標所在的項目：橘色，並畫出從哪個點出發
+    const c=toks[caretIdx],p=tposs[caretIdx];
+    if(c&&p){
+        const base=pnts[c.idx];
+        if(base){
+            ctx.save();
+            ctx.setLineDash([10,8]);
+            ctx.lineWidth=3;
+            ctx.strokeStyle="#f80";
+            ctx.beginPath();
+            ctx.moveTo(base.x,base.y);
+            ctx.lineTo(p.x,p.y);
+            ctx.stroke();
+            ctx.restore();
+            ring(base.x,base.y,10,"#f80",3);
+        }
+        ring(p.x,p.y,16,"#f80",5);
+        tag(p.x,p.y,c.core,"#c60");
+    }
+    // 滑鼠移到的點：藍色
+    if(hotPos){
+        ring(hotPos.x,hotPos.y,16,"#08f",5);
+        tag(hotPos.x,hotPos.y,hotPos.label,"#06c");
+    }
+}
+function describe(t){
+    const nm=dirName[t.dir]||"?";
+    if(t.kind=="p")return t.core+"：點 "+t.pi+" = 點 "+t.idx+" 往 "+t.dir+"（"+nm+"）";
+    return t.core+"：面的頂點 = 點 "+t.idx+" 往 "+t.dir+"（"+nm+"）偏移一小段";
+}
+function updateInfo(){
+    const msg=[];
+    if(toks[caretIdx])msg.push(describe(toks[caretIdx]));
+    if(candHover)msg.push(candDesc(candHover));
+    else if(hotPos)msg.push(hotPos.info);
+    if(msg.length){
+        info.textContent=msg.join("　|　");
+    }else if(pmode==1){
+        info.textContent="新增點：綠色圓圈是可以新增的點，按下去會加到點清單的最後面。";
+    }else if(pmode==2){
+        info.textContent="面頂點：藍色小點是面的頂點，按下去會加到游標所在的面（沒有就開新面）。要開新面請按「新增一個面」。";
+    }else{
+        info.textContent="把游標放在編輯器的項目上，或把滑鼠移到畫布的點上，兩邊會互相標示。";
+    }
+}
+function resetHot(){
+    hotPos=null;
+    hotToks=[];
+    hotKey="";
+}
+function setHot(best){
+    let list=[],pos=null;
+    if(best){
+        tposs.forEach((p,i)=>{
+            if(p&&Math.abs(p.x-best.x)<0.5&&Math.abs(p.y-best.y)<0.5)list.push(i);
+        });
+        const pi=list.find(i=>toks[i].kind=="p");
+        let label,inf;
+        if(best.origin){
+            label="0 起點";
+            inf="點 0（起點）";
+        }else if(pi!==undefined){
+            label="點 "+toks[pi].pi;
+            inf="點 "+toks[pi].pi+"（寫作 "+toks[pi].core+"）";
+        }else{
+            label="頂點 "+toks[list[0]].core;
+            inf="面的頂點 "+toks[list[0]].core+"（共 "+list.length+" 處）";
+        }
+        pos={x:best.x,y:best.y,label:label,info:inf};
+    }
+    const key=pos?pos.x+","+pos.y+"|"+list.join():"";
+    if(key===hotKey)return;
+    hotKey=key;
+    hotPos=pos;
+    hotToks=list;
+    dw();
+}
+cvs.onmousemove=(e)=>{
+    if(dragging)return;
+    const x=e.offsetX*ti,y=e.offsetY*ti;
+    if(pmode){
+        let cb=null,cd=14*14;
+        for(const c of cands){
+            const d=(c.x-x)*(c.x-x)+(c.y-y)*(c.y-y);
+            if(d<cd){
+                cd=d;
+                cb=c;
+            }
+        }
+        const ck=cb?cb.kind+cb.tok:"";
+        if(ck!==candKey){
+            candKey=ck;
+            if(cb)resetHot();
+            dw();
+        }
+        if(cb)return;
+    }
+    if(!valid)return;
+    let best=null,bd=18*18;
+    const cand=[];
+    if(pnts[0])cand.push({x:pnts[0].x,y:pnts[0].y,origin:true});
+    tposs.forEach((p)=>{
+        if(p)cand.push({x:p.x,y:p.y});
+    });
+    for(const c of cand){
+        const d=(c.x-x)*(c.x-x)+(c.y-y)*(c.y-y);
+        if(d<bd){
+            bd=d;
+            best=c;
         }
     }
-    crt();
+    setHot(best);
+};
+cvs.onmouseleave=()=>{
+    if(candKey){
+        candKey="";
+        dw();
+    }
+    setHot(null);
+};
+function updateCaret(){
+    let idx=-1;
+    if(document.activeElement===txt){
+        const p=txt.selectionStart;
+        idx=toks.findIndex(t=>t.off<=p&&p<=t.end);
+    }
+    if(idx!==caretIdx){
+        caretIdx=idx;
+        dw();
+    }
 }
-function setCaret(y,x) {
-    var range = document.createRange();
-    var sel = window.getSelection();
-    range.setStart(txt.childNodes[y],x);
-    range.collapse(true);
-    sel.removeAllRanges();
-    sel.addRange(range);
+// ===== 顯示所有點，按下輸入到編輯器 =====
+// 只依點清單算出所有已存在的點（不管面有沒有寫完，所以邊點邊畫面也能用）
+function buildPoints(text){
+    const pts=[new point(st.x,st.y)];
+    for(const t of scanTokens(text)){
+        if(t.kind!="p")continue;
+        const b=pts[t.idx];
+        if(!b)break;
+        const q=pnt(b.x,b.y,ra,t.dir);
+        if(!q)break;
+        pts.push(q);
+    }
+    return pts;
+}
+function samePos(a,b){
+    return Math.abs(a.x-b.x)<0.5&&Math.abs(a.y-b.y)<0.5;
+}
+function makeCands(text){
+    const pts=buildPoints(text);
+    const out=[];
+    if(pmode==1){
+        // 每個點往 a~l 方向走一段，就是可以新增的點（已經存在的位置不重複列）
+        const seen=pts.slice();
+        pts.forEach((p,i)=>{
+            for(const d of "abcdefghijkl"){
+                const q=pnt(p.x,p.y,ra,d);
+                if(seen.some(o=>samePos(o,q)))continue;
+                seen.push(q);
+                out.push({x:q.x,y:q.y,tok:i+d,kind:"g"});
+            }
+        });
+    }else if(pmode==2){
+        // 每個點周圍 a~m 的位置，都可以當面的頂點（相同位置只留編號小的）
+        const seen=[];
+        pts.forEach((p,i)=>{
+            for(const d of "abcdefghijklm"){
+                const q=pnt(p.x,p.y,ra*rb,d);
+                if(seen.some(o=>samePos(o,q)))continue;
+                seen.push(q);
+                out.push({x:q.x,y:q.y,tok:i+d,kind:"v"});
+            }
+        });
+    }
+    return {pts:pts,out:out};
+}
+function drawCands(){
+    if(!pmode){
+        cands=[];
+        candHover=null;
+        return;
+    }
+    const r=makeCands(txt.value);
+    cands=r.out;
+    candHover=cands.find(c=>c.kind+c.tok===candKey)||null;
+    for(const q of cands){
+        ctx.beginPath();
+        if(q.kind=="g"){
+            ctx.arc(q.x,q.y,9,0,Math.PI*2);
+            ctx.lineWidth=3;
+            ctx.strokeStyle="#2a2";
+            ctx.stroke();
+        }else{
+            ctx.arc(q.x,q.y,5,0,Math.PI*2);
+            ctx.fillStyle="#08a";
+            ctx.fill();
+        }
+    }
+    // 已經存在的點：深色圓盤加編號
+    ctx.font="bold 18px sans-serif";
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    r.pts.forEach((p,i)=>{
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,13,0,Math.PI*2);
+        ctx.fillStyle="#222";
+        ctx.fill();
+        ctx.lineWidth=3;
+        ctx.strokeStyle="#fff";
+        ctx.stroke();
+        ctx.fillStyle="#fff";
+        ctx.fillText(i,p.x,p.y+1);
+    });
+    ctx.textAlign="start";
+    ctx.textBaseline="alphabetic";
+    if(candHover){
+        const c=candHover,col=c.kind=="g"?"#2a2":"#08a";
+        ring(c.x,c.y,c.kind=="g"?16:13,col,5);
+        tag(c.x,c.y,c.tok,col);
+    }
+}
+function candDesc(c){
+    const idx=c.tok.slice(0,-1),d=c.tok.slice(-1),nm=dirName[d]||"?";
+    if(c.kind=="g")return c.tok+"：從點 "+idx+" 往 "+d+"（"+nm+"）新增一個點，按下加入點清單";
+    return c.tok+"：點 "+idx+" 往 "+d+"（"+nm+"）的頂點，按下加入目前的面";
+}
+// 以下三個只算「要在哪裡插入什麼文字」，回傳 [from, to, 文字, 插入後游標位置]
+function planAddPoint(t,T){
+    const slash=t.indexOf("/");
+    let k=slash<0?t.length:slash;
+    while(k>0&&/\s/.test(t[k-1]))k--;
+    const ins=(k>0&&t[k-1]!==","?",":"")+T;
+    return [k,k,ins,k+ins.length];
+}
+function planAddVertex(t,sel,T){
+    const slash=t.indexOf("/");
+    if(slash<0){
+        const e=t.replace(/\s+$/,"").length;
+        return [e,t.length,"/"+T+"+"+defColor,e+1+T.length];
+    }
+    // 游標在點清單裡時，就加到最後一個面
+    const p=sel<=slash?t.length:sel;
+    const fs=Math.max(t.lastIndexOf(",",p-1),slash)+1;
+    let fe=t.indexOf(",",p);
+    if(fe<0)fe=t.length;
+    const seg=t.slice(fs,fe);
+    if(seg.trim()===""){
+        // 空的位置：開一個新面
+        const at=Math.min(Math.max(p,fs),fe);
+        return [at,at,T+"+"+defColor,at+T.length];
+    }
+    const plus=seg.indexOf("+");
+    let k=plus<0?fs+seg.length:fs+plus;
+    while(k>fs&&/\s/.test(t[k-1]))k--;
+    const vp=t.slice(fs,k);
+    const lead=(vp.trim()===""||/\.\s*$/.test(vp))?"":".";
+    return [k,k,lead+T+(plus<0?"+"+defColor:""),k+lead.length+T.length];
+}
+function planNewFace(t){
+    const e=t.replace(/\s+$/,"").length;
+    const last=t[e-1];
+    const ins=(e==0||last=="/"||last==","?"":",")+"\n";
+    return [e,t.length,ins,e+ins.length];
+}
+// 用 insertText 插入，這樣 Ctrl+Z 可以復原
+function insertAt(plan){
+    const [from,to,str,caret]=plan;
     txt.focus();
-}
-function getCaret(element) {
-    var caretOffset = 0;
-    var doc = element.ownerDocument || element.document;
-    var win = doc.defaultView || doc.parentWindow;
-    var sel;
-    if (typeof win.getSelection != "undefined") {
-        sel = win.getSelection();
-        if (sel.rangeCount > 0) {
-            var range = win.getSelection().getRangeAt(0);
-            var preCaretRange = range.cloneRange();
-            preCaretRange.selectNodeContents(element);
-            preCaretRange.setEnd(range.endContainer, range.endOffset);
-            caretOffset = preCaretRange.toString().length;
-        }
-    } else if ( (sel = doc.selection) && sel.type != "Control") {
-        var textRange = sel.createRange();
-        var preCaretTextRange = doc.body.createTextRange();
-        preCaretTextRange.moveToElementText(element);
-        preCaretTextRange.setEndPoint("EndToEnd", textRange);
-        caretOffset = preCaretTextRange.text.length;
+    txt.setSelectionRange(from,to);
+    let ok=false;
+    try{
+        ok=document.execCommand("insertText",false,str);
+    }catch(e){}
+    if(!ok){
+        txt.value=txt.value.slice(0,from)+str+txt.value.slice(to);
+        afterEdit();
     }
-    return caretOffset;
+    txt.setSelectionRange(caret,caret);
+    caretIdx=-1;
+    dw();
+    updateCaret();
+}
+function pickCand(c){
+    candKey="";
+    if(c.kind=="g")insertAt(planAddPoint(txt.value,c.tok));
+    else insertAt(planAddVertex(txt.value,txt.selectionStart,c.tok));
+}
+function newFace(){
+    insertAt(planNewFace(txt.value));
+}
+function esc(t){
+    return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+// 回傳高亮後的 html。每個字元（包含空白和換行）都原樣保留，
+// 這樣疊在 textarea 後面時才會剛好對齊。
+function hilitHTML(t,marks){
+    let out="",sec=1,inClr=false,tok="",start=0;
+    function flush(){
+        if(!tok)return;
+        if(inClr){
+            out+=`<font class="clr">${esc(tok)}</font>`;
+        }else{
+            // 最後一個非空白字元是方向字母，前面是編號
+            const m=tok.match(/^([\s\S]*?)(\S)(\s*)$/);
+            if(m){
+                let h=`<font class="num">${esc(m[1])}</font><font class="trn">${esc(m[2])}</font>`;
+                if(marks&&marks.has(start))h=`<span class="mk">${h}</span>`;
+                out+=h+esc(m[3]);
+            }else out+=esc(tok);
+        }
+        tok="";
+    }
+    for(let i=0;i<t.length;i++){
+        const ch=t[i];
+        if(",./+".includes(ch)){
+            flush();
+            out+=`<font class="cmm">${ch}</font>`;
+            if(ch=="/"){sec=2;inClr=false;}
+            else if(ch==",")inClr=false;
+            else if(ch=="+")inClr=(sec==2);
+            start=i+1;
+        }else tok+=ch;
+    }
+    flush();
+    return out;
 }
 function dw(){
-    let a=txt.innerText,
+    let a=txt.value,
         b=a.replace(/\s+/g, '');
-    let stp=getCaret(txt);
-    let y=0,x=0,d=0;
-    for(let i in a){
-        let c=a[i];
-        if(c=="\n"){
-            y++;
-            x=0;
-            continue;
-        }
-        if(c.search(/\s/)>0){
-            continue;
-        }
-        d++;
-        x++;
-        if(d==stp){
-            if(i<a.length-1){
-              if(a[i+1]=="\n")y++;
-            }
-            break;
-        }
-    }
+    let ok=false;
     try{
         if(b!=""){
             dd(a);
-            if(wip==b)return;
-            wip=b;
-            hilit(a);
+        }else{
+            bk();
+            draw();
         }
         dv1.style.display="none";
+        ok=true;
     }catch(e){
         dv1.style.display="flex";
     }
-    for(let i=x;i>=0;i--){
-        try{
-            setCaret(y,i);
-            break;
-        }catch(e){
-            void(0);
-        }
+    valid=ok&&b!="";
+    toks=valid?scanTokens(a):[];
+    tposs=toks.map(tokPos);
+    drawCands();
+    drawMarks();
+    // 編輯器的高亮：文字或標記有變才重畫
+    const marks=new Set(hotToks.filter(i=>toks[i]).map(i=>toks[i].off));
+    const key=a+"\n§\n"+Array.from(marks).join(",");
+    if(key!==lastHl){
+        hl.innerHTML=hilitHTML(a,marks)+"\n";
+        lastHl=key;
     }
+    updateInfo();
 }
-txt.oninput=()=>{
+txt.onscroll=()=>{
+    hl.scrollTop=txt.scrollTop;
+    hl.scrollLeft=txt.scrollLeft;
+};
+function afterEdit(){
+    resetHot();
+    caretIdx=-1;
     dw();
+    updateCaret();
+}
+txt.oninput=afterEdit;
+txt.onkeyup=updateCaret;
+txt.onclick=updateCaret;
+txt.onfocus=updateCaret;
+txt.onblur=()=>{
+    if(caretIdx!==-1){
+        caretIdx=-1;
+        dw();
+    }
 };
 function dd(ky){
     bk();
@@ -359,6 +800,7 @@ function dd(ky){
     pnts=[];
     ln=[];
     let s=ky.split("/");
+    if(s.length!=2)throw new Error("format");
     let s1=s[0],s2=s[1];
     let r1=s1.split(","),r2=s2.split(",");
     pnts.push(new point(st.x,st.y));
@@ -465,21 +907,17 @@ function bk(){
 })();
 bk();
 draw();
-///*
-txt.innerText=`0c,1e,2e/
+var examples=[
+`0c,1e,2e/
 0a.0f.1f.2g.2b.1b+d,
 0f.1f.1k.0d.2d.2e+e,
-0d.0i.2b.1b.1c.2d+f
-`;
-dw();
-/*
-0c,1e,2e/0a.0f.1f.2g.2b.1b+c,
+0d.0i.2b.1b.1c.2d+f`,
+`0c,1e,2e/
+0a.0f.1f.2g.2b.1b+c,
 0f.1f.1k.0d.2m.2f+d,
 0d.0i.2b.1b.1c.3d.3m.2m+e,
-3f.3m.2m.2f+c,3f.3m.3d.3e+d
-*/
-/*
-0a,0b,0c,0d,0e,0f/
+3f.3m.2m.2f+c,3f.3m.3d.3e+d`,
+`0a,0b,0c,0d,0e,0f/
 1a.6f.0f.5g.5b.0m.3f.3l.0b.2b+c,
 1m.6b.0a.2f+#eee,
 6b.6h.1j.0l.0a.1m+d,2f.2k.1i.0g.0a.1m+e,
@@ -487,9 +925,52 @@ dw();
 2b.0b.0h.2d.3m.4b.0i.0d.4d.3c+d,
 6d.6i.5b.5m+d,2d.2j.3f.3m+e,
 5b.5h.0d.0m+d,3f.3k.0d.0m+e,
-5m.5b.4l.4f+c,3m.3f.4g.4b+c
-*/
-//*/
+5m.5b.4l.4f+c,3m.3f.4g.4b+c`
+];
+var exi=0;
+var exs=document.querySelector("#exs");
+var exbs=[];
+examples.forEach((_,i)=>{
+    const b=document.createElement("button");
+    b.className="exbtn";
+    b.textContent=i+1;
+    b.onclick=()=>{
+        exi=i;
+        loadEx();
+    };
+    exs.append(b);
+    exbs.push(b);
+});
+function loadEx(){
+    txt.value=examples[exi];
+    exbs.forEach((b,i)=>b.classList.toggle("on",i==exi));
+    // 換範例時把視角回到初始位置和大小
+    st.x=500;
+    st.y=100;
+    rr=1;
+    ra=R;
+    resetHot();
+    caretIdx=-1;
+    dw();
+}
+var pms=document.querySelector("#pms");
+var pmbs=[];
+["關","新增點","面頂點"].forEach((n,i)=>{
+    const b=document.createElement("button");
+    b.className="exbtn";
+    b.textContent=n;
+    b.onclick=()=>{
+        pmode=i;
+        candKey="";
+        pmbs.forEach((x,j)=>x.classList.toggle("on",j==i));
+        dw();
+    };
+    pms.append(b);
+    pmbs.push(b);
+});
+pmbs[0].classList.add("on");
+document.querySelector("#newf").onclick=newFace;
+loadEx();
         </script>
     </body>
 </html>
