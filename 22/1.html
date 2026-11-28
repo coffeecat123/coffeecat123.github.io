@@ -4,274 +4,300 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 	<meta charset="UTF-8">
 	<title>star</title>
-    <style>
-    </style>
+	<style>
+		body {
+			margin: 0;
+		}
+		canvas {
+			position: fixed;
+			top: 0;
+			left: 0;
+			z-index: -2;
+			opacity: 1;
+			touch-action: pinch-zoom;
+		}
+		.txt {
+			position: fixed;
+			white-space: pre;
+			touch-action: none;
+			user-select: none;
+			-webkit-user-select: none;
+			color: transparent;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+			-webkit-background-clip: text;
+		}
+		.txt.sel {
+			outline: 1px dashed rgba(255, 255, 255, 0.5);
+		}
+	</style>
 </head>
-<body style="margin: unset;">
+<body>
 	<script>
-	var BACKGROUND_COLOR = "rgba(0,0,0,1)";
-	var POINT_NUM = 100;
-	var POINT_COLOR = "rgba(255,255,255,0.7)";
-	var LINE_LENGTH = 10000;
-	var cvs = document.createElement("canvas");
-	var ids=0;
-	cvs.width = window.innerWidth*2;
-	cvs.height = window.innerHeight*2;
-	cvs.style.cssText = "\
-	   position:fixed;\
-	   top:0px;\
-	   left:0px;\
-	   z-index:-2;\
-	   opacity:1.0;\
-	   touch-action: pinch-zoom;\
-	   ";
+	const BACKGROUND_COLOR = "rgba(0,0,0,1)";
+	const POINT_NUM = 100;
+	const POINT_COLOR = "rgba(255,255,255,0.7)";
+	const LINE_LENGTH = 10000;
+	// 滑鼠對附近星星的吸力（每幀移動距離的比例）。0 = 完全不吸，原本是 0.03
+	const PULL = 0.01;
+
+	const cvs = document.createElement("canvas");
 	document.body.appendChild(cvs);
-	var ctx = cvs.getContext("2d");
+	const ctx = cvs.getContext("2d");
+
+	// 只在載入與視窗大小改變時調整畫布，不要每一幀重設
+	function resize() {
+		cvs.width = window.innerWidth;
+		cvs.height = window.innerHeight;
+	}
+	resize();
+	window.addEventListener("resize", resize);
+
 	function randomInt(min, max) {
-	   return Math.floor((max - min + 1) * Math.random() + min);
+		return Math.floor((max - min + 1) * Math.random() + min);
 	}
 
 	function randomFloat(min, max) {
-	   return (max - min) * Math.random() + min;
+		return (max - min) * Math.random() + min;
 	}
 
-	//构造点类
+	// 點
 	function Point() {
-	   this.x = randomFloat(0, cvs.width);
-	   this.y = randomFloat(0, cvs.height);
+		this.x = randomFloat(0, cvs.width);
+		this.y = randomFloat(0, cvs.height);
 
-	   var speed = randomFloat(0.3, 1.4);
-	   var angle = randomFloat(0, 2 * Math.PI);
+		const speed = randomFloat(0.3, 1.4);
+		const angle = randomFloat(0, 2 * Math.PI);
 
-	   this.dx = Math.sin(angle) * speed;
-	   this.dy = Math.cos(angle) * speed;
+		this.dx = Math.sin(angle) * speed;
+		this.dy = Math.cos(angle) * speed;
 
-	   this.r = 1.2;
-
-	   this.color = POINT_COLOR;
+		this.r = 1.2;
+		this.color = POINT_COLOR;
 	}
 
 	Point.prototype.move = function () {
-	   this.x += this.dx;
-	   if (this.x < 0) {
-	       this.x = 0;
-	       this.dx = -this.dx;
-	   } else if (this.x > cvs.width) {
-	       this.x = cvs.width;
-	       this.dx = -this.dx;
-	   }
-	   this.y += this.dy;
-	   if (this.y < 0) {
-	       this.y = 0;
-	       this.dy = -this.dy;
-	   } else if (this.y > cvs.height) {
-	       this.y = cvs.height;
-	       this.dy = -this.dy;
-	   }
-	}
+		this.x += this.dx;
+		if (this.x < 0) {
+			this.x = 0;
+			this.dx = -this.dx;
+		} else if (this.x > cvs.width) {
+			this.x = cvs.width;
+			this.dx = -this.dx;
+		}
+		this.y += this.dy;
+		if (this.y < 0) {
+			this.y = 0;
+			this.dy = -this.dy;
+		} else if (this.y > cvs.height) {
+			this.y = cvs.height;
+			this.dy = -this.dy;
+		}
+	};
 
 	Point.prototype.draw = function () {
-	   ctx.fillStyle = this.color;
-	   ctx.beginPath();
-	   ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
-	   ctx.closePath();
-	   ctx.fill();
-	}
+		ctx.fillStyle = this.color;
+		ctx.beginPath();
+		ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+		ctx.closePath();
+		ctx.fill();
+	};
 
-	var points = [];
+	const points = [];
 
 	function initPoints(num) {
-	   for (var i = 0; i < num; ++i) {
-	       points.push(new Point());
-	   }
+		for (let i = 0; i < num; ++i) {
+			points.push(new Point());
+		}
 	}
 
-	var p0 = new Point();
+	// 滑鼠所在的點；一開始沒有位置（null），不會出現在隨機位置的假星星
+	const p0 = new Point();
 	p0.dx = p0.dy = 0;
-	var degree = 2.5;
-	document.onmousemove = function isd(ev) {
-	   p0.x = ev.clientX;
-	   p0.y = ev.clientY;
-	};
-	document.onmousedown = function (ev) {
-	   degree = 5.0;
-	   p0.x = ev.clientX;
-	   p0.y = ev.clientY;
+	p0.x = p0.y = null;
+
+	let degree = 2.5;
+	let mouseOn = true;
+
+	function setMouse(ev) {
+		if (!mouseOn) return;
+		p0.x = ev.clientX;
+		p0.y = ev.clientY;
 	}
-	document.onmouseup = function (ev) {
-	   degree = 2.5;
-	   p0.x = ev.clientX;
-	   p0.y = ev.clientY;
-	}
-	window.onmouseout = function () {
-	   p0.x = null;
-	   p0.y = null;
-	}
+	document.addEventListener("mousemove", setMouse);
+	document.addEventListener("mousedown", function (ev) {
+		degree = 5.0;
+		setMouse(ev);
+	});
+	document.addEventListener("mouseup", function (ev) {
+		degree = 2.5;
+		setMouse(ev);
+	});
+	// 滑鼠真的離開視窗才清掉（mouseout 在元素之間移動也會觸發）
+	document.documentElement.addEventListener("mouseleave", function () {
+		p0.x = p0.y = null;
+	});
 
 	function drawLine(p1, p2, deg) {
-	   var dx = p1.x - p2.x;
-	   var dy = p1.y - p2.y;
-	   var dis2 = dx * dx + dy * dy;
-	   if (dis2 < 2 * LINE_LENGTH) {
-	       if (dis2 > LINE_LENGTH) {
-	           if (p1 === p0) {
-	               p2.x += dx * 0.03;
-	               p2.y += dy * 0.03;
-	           } else return;
-	       }
-	       var t = (1.05 - dis2 / LINE_LENGTH) * 0.2 * deg;
-	       ctx.strokeStyle = "rgba(255,255,255," + t + ")";
-	       ctx.beginPath();
-	       ctx.lineWidth = 1.5;
-	       ctx.moveTo(p1.x, p1.y);
-	       ctx.lineTo(p2.x, p2.y);
-	       ctx.closePath();
-	       ctx.stroke();
-	   }
-	   return;
+		const dx = p1.x - p2.x;
+		const dy = p1.y - p2.y;
+		const dis2 = dx * dx + dy * dy;
+		if (dis2 < 2 * LINE_LENGTH) {
+			if (dis2 > LINE_LENGTH) {
+				if (p1 === p0) {
+					p2.x += dx * PULL;
+					p2.y += dy * PULL;
+				} else return;
+			}
+			const t = (1.05 - dis2 / LINE_LENGTH) * 0.2 * deg;
+			if (t <= 0) return; // 透明度 <= 0 的線不用畫
+			ctx.strokeStyle = "rgba(255,255,255," + t + ")";
+			ctx.beginPath();
+			ctx.lineWidth = 1.5;
+			ctx.moveTo(p1.x, p1.y);
+			ctx.lineTo(p2.x, p2.y);
+			ctx.closePath();
+			ctx.stroke();
+		}
 	}
+
 	function drawFrame() {
-	   cvs.width = window.innerWidth;
-	   cvs.height = window.innerHeight;
-	   ctx.fillStyle = BACKGROUND_COLOR;
-	   ctx.fillRect(0, 0, cvs.width, cvs.height);
+		ctx.fillStyle = BACKGROUND_COLOR;
+		ctx.fillRect(0, 0, cvs.width, cvs.height);
 
-	   var arr = (p0.x == null ? points : [p0].concat(points));
-	   for (var i = 0; i < arr.length; ++i) {
-	       for (var j = i + 1; j < arr.length; ++j) {
-	           drawLine(arr[i], arr[j], 1.0);
-	       }
-	       arr[i].draw();
-	       arr[i].move();
-	   }
+		const arr = (p0.x == null ? points : [p0].concat(points));
+		for (let i = 0; i < arr.length; ++i) {
+			for (let j = i + 1; j < arr.length; ++j) {
+				drawLine(arr[i], arr[j], 1.0);
+			}
+			arr[i].draw();
+			arr[i].move();
+		}
 
-	   window.requestAnimationFrame(drawFrame);
+		window.requestAnimationFrame(drawFrame);
 	}
-	var fs=50,fsp=5;
-    cvs.ondblclick=(e)=>{
-        let dv=document.createElement("div");
-        let a=`rgb(${parseInt(Math.random()*1000)%256} ${parseInt(Math.random()*1000)%256} ${parseInt(Math.random()*1000)%256})`;
-        let b=`rgb(${parseInt(Math.random()*1000)%256} ${parseInt(Math.random()*1000)%256} ${parseInt(Math.random()*1000)%256})`;
-        let x=e.pageX;
-        let y=e.pageY;
-        dv.style=`white-space: pre;touch-action: none;user-select: none;-moz-user-select: none;-webkit-user-select: none;-ms-user-select: none;position: absolute;left:${x}px;top:${y}px;background: -webkit-linear-gradient(right,${a},${b});-webkit-text-fill-color: transparent;-webkit-background-clip: text;color:transparent;font-size:${fs}px;`;
-        document.body.appendChild(dv);
-        let c=prompt('請輸入：');
-        if(c==null)return;
-        dv.innerText=c;
-        eqw(dv);
-    }
-    let c1=['i','b','sub','sup','strong','small','em','code'];
-    function eqw(dv){
-        let fs1=fs;
-        let c={};
-        for(let i=0;i<c1.length;i++){
-            c[c1[i]]=0;
-        }
-        dv.onmousedown = (e)=>{
-            document.body.onkeydown=(k)=>{
-                if(k.key=='Delete'){
-                    dv.remove();
-                }
-                if(k.key=='='||k.key=='+'){
-                    if(fs1+fsp>100)return;
-                    fs1+=fsp;
-                    dv.style["fontSize"]=fs1+"px";
-                    aqz();
-                }
-                if(k.key=='-'||k.key=='_'){
-                    if(fs1-fsp<fsp)return;
-                    fs1-=fsp;
-                    dv.style["fontSize"]=fs1+"px";
-                    aqz();
-                }
-                if(k.keyCode>48&&k.keyCode<57){
-                    c[c1[k.keyCode-48-1]]^=1;
-                    aqz();
-                }
-            };
-            dv.onblur=()=>{
-                document.body.onkeydown="";
-            };
-            function aqz(){
-                let a="";
-                for(let i=0;i<c1.length;i++){
-                    if(c[c1[i]]){
-                        a+=`<${c1[i]}>`;
-                    }
-                }
-                let b=dv.innerText;
-                for(let i=c1.length-1;i>=0;i--){
-                    if(c[c1[i]]){
-                        a+=`</${c1[i]}>`;
-                    }
-                }
-                dv.innerHTML=a;
-                let s1=dv;
-                while(s1.childElementCount!=0){
-                    s1=s1.children[0];
-                }
-                s1.innerText=b;
-            }
-            var ex,ey;
-            if(e.type=="touchstart"){
-                ex=e.changedTouches[0].pageX-dv.offsetLeft;
-                ey=e.changedTouches[0].pageY-dv.offsetTop;
-            }
-            if(e.type=="mousedown"){
-                ex=e.pageX-dv.offsetLeft;
-                ey=e.pageY-dv.offsetTop;
-            }
-            function aw(f){
-                var x,y;
-                if(f.type=="touchmove"){
-                    x=f.changedTouches[0].pageX;
-                    y=f.changedTouches[0].pageY;
-                }
-                if(f.type=="mousemove"){
-                    x=f.pageX;
-                    y=f.pageY;
-                }
-                dv.style.left=(x-ex)+"px"; 
-                dv.style.top=(y-ey)+"px";
-            }
-            document.addEventListener('mousemove',aw);
-            dv.addEventListener("touchmove",aw);
-            document.addEventListener('mouseup',()=>{
-                document.removeEventListener('mousemove',aw);
-                document.removeEventListener('touchmove',aw);
-            });
-            document.addEventListener('touchend',()=>{
-                document.removeEventListener('mousemove',aw);
-                document.removeEventListener('touchmove',aw);
-            });
-        }
-        dv.addEventListener("touchstart",dv.onmousedown);
-    }
-    document.body.addEventListener("keydown",(k)=>{
-        if(k.key=='f'&&k.shiftKey){
-            document.querySelectorAll("div").forEach((i)=>{
-                i.remove();
-            });
-        }
-        if(k.key=='f'){
-            if(document.fullscreenElement==null){
-                document.body.requestFullscreen();
-            }
-            else{
-                document.exitFullscreen();
-            }
-        }
-        if(k.key=='x'){
-            if(ids){
-                document.onmousemove =isd;
-            }
-            else{
-                document.onmousemove ='';
-            }
-            ids^=1;
-        }
-    });
+
+	// ===== 文字 =====
+	const fs = 50, fsp = 5;
+	const C1 = ["i", "b", "sub", "sup", "strong", "small", "em", "code"];
+	let selected = null;
+
+	function select(dv) {
+		if (selected) selected.classList.remove("sel");
+		selected = dv;
+		if (selected) selected.classList.add("sel");
+	}
+
+	// 依照目前狀態（文字、字級、標籤）重畫文字
+	function render(dv) {
+		const st = dv._st;
+		dv.textContent = "";
+		let parent = dv;
+		for (const tag of C1) {
+			if (st.tags[tag]) {
+				const el = document.createElement(tag);
+				parent.appendChild(el);
+				parent = el;
+			}
+		}
+		parent.textContent = st.text;
+		dv.style.fontSize = st.fs + "px";
+	}
+
+	function createText(x, y, text) {
+		const dv = document.createElement("div");
+		const col = () => `rgb(${randomInt(0, 255)} ${randomInt(0, 255)} ${randomInt(0, 255)})`;
+		dv.className = "txt";
+		dv.style.left = x + "px";
+		dv.style.top = y + "px";
+		dv.style.backgroundImage = `linear-gradient(to right, ${col()}, ${col()})`;
+		dv._st = { text: text, fs: fs, tags: {} };
+		render(dv);
+		document.body.appendChild(dv);
+
+		// 用 pointer events 處理拖曳，滑鼠和觸控共用，不會重複註冊監聽
+		let ox = 0, oy = 0;
+		dv.addEventListener("pointerdown", (e) => {
+			select(dv);
+			const r = dv.getBoundingClientRect();
+			ox = e.clientX - r.left;
+			oy = e.clientY - r.top;
+			dv.setPointerCapture(e.pointerId);
+		});
+		dv.addEventListener("pointermove", (e) => {
+			if (!dv.hasPointerCapture(e.pointerId)) return;
+			dv.style.left = (e.clientX - ox) + "px";
+			dv.style.top = (e.clientY - oy) + "px";
+		});
+		select(dv);
+	}
+
+	cvs.addEventListener("dblclick", (e) => {
+		const text = prompt("請輸入：");
+		if (!text) return; // 取消或空字串就不建立
+		createText(e.clientX, e.clientY, text);
+	});
+
+	// 點到文字以外的地方就取消選取
+	document.addEventListener("pointerdown", (e) => {
+		if (!(e.target instanceof Element) || !e.target.closest(".txt")) select(null);
+	});
+
+	document.addEventListener("keydown", (k) => {
+		const key = k.key;
+
+		// 對選取中的文字操作
+		if (selected) {
+			const st = selected._st;
+			if (key === "Delete") {
+				selected.remove();
+				selected = null;
+				return;
+			}
+			if (key === "=" || key === "+") {
+				if (st.fs + fsp <= 100) {
+					st.fs += fsp;
+					render(selected);
+				}
+				return;
+			}
+			if (key === "-" || key === "_") {
+				if (st.fs - fsp >= fsp) {
+					st.fs -= fsp;
+					render(selected);
+				}
+				return;
+			}
+			if (/^[1-8]$/.test(key)) {
+				const tag = C1[parseInt(key) - 1];
+				st.tags[tag] = !st.tags[tag];
+				render(selected);
+				return;
+			}
+		}
+
+		if (k.repeat) return;
+		const lk = key.toLowerCase();
+
+		if (lk === "f") {
+			if (k.shiftKey) {
+				// Shift+F：清除所有文字（按著 Shift 時 key 是大寫 "F"，所以要轉小寫比對）
+				document.querySelectorAll(".txt").forEach((i) => i.remove());
+				selected = null;
+			} else if (document.fullscreenElement == null) {
+				document.documentElement.requestFullscreen().catch(() => {});
+			} else {
+				document.exitFullscreen();
+			}
+		}
+
+		if (lk === "x") {
+			// 開關滑鼠對星星的影響
+			mouseOn = !mouseOn;
+			if (!mouseOn) p0.x = p0.y = null;
+		}
+	});
+
 	initPoints(POINT_NUM);
 	drawFrame();
 	</script>
