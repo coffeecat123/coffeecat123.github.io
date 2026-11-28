@@ -128,8 +128,9 @@ function finish(pp){
     const score=getCircularityScore(pp);
     console.log(`分數: ${score}`);
     if(isNaN(score))return;
-    const a=calculateCenter(pp);
-    const r=calculateAverageRadius(pp,a);
+    const f=fitCircle(resample(pp));
+    const a={x:f.x,y:f.y};
+    const r=f.r;
     drawpnt(a);
     ctx.strokeStyle="#eee";
     ctx.lineWidth=3;
@@ -137,6 +138,44 @@ function finish(pp){
     ctx.arc(a.x,a.y,r,0,2*Math.PI);
     ctx.stroke();
     label(`score: ${score}`);
+}
+// 依弧長重新取樣成 n 個等間距的點，消除「畫得慢的地方點比較多」的影響
+function resample(points, n=128){
+    const d=[0];
+    for(let i=1;i<points.length;i++)d.push(d[i-1]+calculateDistance(points[i-1],points[i]));
+    const total=d[d.length-1];
+    if(!(total>0))return points;
+    const out=[];
+    let j=1;
+    for(let k=0;k<n;k++){
+        const t=total*k/(n-1);
+        while(j<d.length-1&&d[j]<t)j++;
+        const seg=d[j]-d[j-1];
+        const u=seg>0?(t-d[j-1])/seg:0;
+        out.push({x:points[j-1].x+(points[j].x-points[j-1].x)*u,
+                  y:points[j-1].y+(points[j].y-points[j-1].y)*u});
+    }
+    return out;
+}
+// Kåsa 最小平方圓擬合：解 x²+y² + D·x + E·y + F = 0
+// 先平移到質心再解，數值比較穩定；退化（幾乎共線）時退回質心
+function fitCircle(points){
+    const c=calculateCenter(points);
+    let suu=0,suv=0,svv=0,suuu=0,svvv=0,suvv=0,svuu=0;
+    for(const p of points){
+        const u=p.x-c.x,v=p.y-c.y;
+        suu+=u*u;svv+=v*v;suv+=u*v;
+        suuu+=u*u*u;svvv+=v*v*v;suvv+=u*v*v;svuu+=v*u*u;
+    }
+    const det=suu*svv-suv*suv;
+    if(!isFinite(det)||Math.abs(det)<1e-9)
+        return {x:c.x,y:c.y,r:calculateAverageRadius(points,c)};
+    const b1=(suuu+suvv)/2,b2=(svvv+svuu)/2;
+    const uc=(b1*svv-b2*suv)/det;
+    const vc=(b2*suu-b1*suv)/det;
+    const n=points.length;
+    const r=Math.sqrt(uc*uc+vc*vc+(suu+svv)/n);
+    return {x:c.x+uc,y:c.y+vc,r:r};
 }
 function calculateCenter(points) {
     const sumX = points.reduce((sum, point) => sum + point.x, 0);
@@ -199,8 +238,10 @@ function calculateLinearity(points) {
 }
 
 function getCircularityScore(points) {
-    const center = calculateCenter(points);
-    const estimatedRadius = calculateAverageRadius(points, center);
+    points = resample(points);
+    const fit = fitCircle(points);
+    const center = {x: fit.x, y: fit.y};
+    const estimatedRadius = fit.r;
     const deviations = calculateDeviations(points, center, estimatedRadius);
     const standardDeviation = calculateStandardDeviation(deviations);
     const circularityScore = calculateCircularityScore(standardDeviation, estimatedRadius, points);
@@ -220,10 +261,10 @@ function calculateCircularityScore(standardDeviation, estimatedRadius, points) {
 
 function calculateExponentialScore(circularityScore) {
     // 使用更敏感的指數函數
-    // 改成 RMS 之後誤差變大了，這兩個值是用模擬的手繪圓重新校正的，
-    // 讓一般圓的分數和舊版差不多（原本 k = 20、threshold = 0.9）
+    // 改用重取樣 + Kåsa 擬合圓後，用模擬的手繪圓重新校正：
+    // 勻速畫的一般圓分數和上一版差不多（k = 16、threshold = 0.9）
     const k = 16;
-    const threshold = 0.86; // 超過這個值的圓形度將獲得額外獎勵
+    const threshold = 0.9; // 超過這個值的圓形度將獲得額外獎勵
     
     let score;
     if (circularityScore > threshold) {
