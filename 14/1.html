@@ -1,55 +1,71 @@
+<!DOCTYPE html>
 <html>
     <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>cr</title>
         <style>
-            input{
-                height:5vh;
-                width:5vw;
+            body {
+                background-color: black;
+                margin: 8px;
             }
-            span{
-                font-size:5vw;
-                color:white;
+            input {
+                height: 5vh;
+                width: 5vw;
+            }
+            span {
+                font-size: 5vw;
+                color: white;
+            }
+            #qw {
+                display: grid;
+                grid-template-columns: repeat(10, 8vw);
+                width: 80vw;
+                margin-top: 1vw;
+            }
+            .box {
+                width: 8vw;
+                height: 8vw;
+                border-radius: 1.2vw;
             }
         </style>
     </head>
-    <body style="background-color:black;">
-        <span>start:</span><input id="a1" type="color" oninput="az()">
-        <span>end:</span><input id="a2" type="color" oninput="az()">
-        <span>crs:</span><input id="a3" style="width:50vw;" type="range" min="1" max="99" oninput="az()"><span id="ew"></span>
+    <body>
+        <span>start:</span><input id="a1" type="color" value="#ff0000" oninput="az()">
+        <span>end:</span><input id="a2" type="color" value="#0000ff" oninput="az()">
+        <span>crs:</span><input id="a3" style="width:50vw;" type="range" min="1" max="99" value="9" oninput="az()"><span id="ew"></span>
         <div id="qw"></div>
         <script>
-            var a1=document.getElementById("a1");
-            var a2=document.getElementById("a2");
-            var a3=document.getElementById("a3");
-            var e = document.getElementById("qw");
-            var r=document.querySelector("#ew");
-            a3.value=9;
-            r.textContent=parseInt(a3.value)+1;
-            az();
-            function az() {
-                r.textContent = parseInt(a3.value) + 1;
-                e.innerHTML = ""; // 簡化清空方式
-                
-                var t = parseInt(a3.value);
-                var color1 = a1.value;
-                var color2 = a2.value;
+            const a1 = document.getElementById("a1");
+            const a2 = document.getElementById("a2");
+            const a3 = document.getElementById("a3");
+            const e = document.getElementById("qw");
+            const r = document.getElementById("ew");
 
-                for (var i = 0; i <= t; i++) {
-                    var w = document.createElement("div");
-                    w.style.display = "inline-block";
-                    
-                    var percentage = (i / t) * 100;
-                    
+            az();
+
+            function az() {
+                const t = parseInt(a3.value);
+                const color1 = a1.value;
+                const color2 = a2.value;
+
+                // 實際格子數 = t + 1，顯示的數字與之一致
+                r.textContent = t + 1;
+                e.innerHTML = "";
+
+                // 用 CSS Grid 排版：每列 10 格，沒有縫隙，也不會多出空的 <br>
+                const frag = document.createDocumentFragment();
+
+                for (let i = 0; i <= t; i++) {
+                    const w = document.createElement("div");
+                    const percentage = (i / t) * 100;
+
+                    w.className = "box";
                     w.style.backgroundColor = `color-mix(in oklab, ${color2} ${percentage}%, ${color1})`;
-                    
-                    w.style.width = "8vw";
-                    w.style.height = "8vw";
-                    w.style.borderRadius = "1.2vw";
-                    
-                    e.appendChild(w);
-                    if (i % 10 == 9) e.insertAdjacentHTML("beforeend", "<br>");
+
+                    frag.appendChild(w);
                 }
+                e.appendChild(frag);
             }
         </script>
     </body>
