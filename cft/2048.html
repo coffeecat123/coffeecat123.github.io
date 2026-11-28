@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html>
     <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>2048</title>
         <style>
 html,
@@ -14,8 +16,15 @@ body{
     font-family: "Comic Sans MS", 標楷體;
 }
 #cvs{
-    height: 500px;
+    width: min(500px, calc(100vw - 16px));
+    height: auto;
+    flex: none;
     touch-action: none;
+}
+#sc{
+    color: #eee;
+    font-size: 24px;
+    margin-top: 6px;
 }
 #wl{
     display: flex;
@@ -50,12 +59,11 @@ body{
         <div id="wl">
             <canvas id="cvs" width="1000" height="1000"></canvas>
         </div>
+        <div id="sc"></div>
         <script>
-var inputclr=$("#inputclr");
 var cvs=$("#cvs");
 var ctx=cvs.getContext("2d");
-var ti=cvs.width/cvs.offsetWidth,
-    ba=4,maze=[],score=0,playing=0,
+var ba=4,maze=[],score=0,playing=0,
     nu=[],wa,md=0;
 //maze:ba*ba
 //maze[x][y]=type
@@ -97,36 +105,49 @@ function HSLToRGB(h,s,l) {
   return "rgb(" + r + "," + g + "," + b + ")";
 }
 cvs.onpointerdown=(e)=>{
-    if(md)return;
+    if(!playing){
+        start();
+        return;
+    }
+    if(md||!e.isPrimary)return;
     md=1;
-    let x1=e.pageX,y1=e.pageY;
-    document.addEventListener('pointerup',f2=(e1)=>{
-        let x2=e1.pageX,y2=e1.pageY;
-        let dx=x2-x1,dy=y2-y1;
+    const x1=e.clientX,y1=e.clientY;
+    const stop=()=>{
+        document.removeEventListener('pointerup',done);
+        document.removeEventListener('pointercancel',stop);
+        md=0;
+    };
+    const done=(e1)=>{
+        stop();
+        const dx=e1.clientX-x1,dy=e1.clientY-y1;
+        // 滑動距離太短（點一下、手抖）不算
+        if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
         if(Math.abs(dx)>Math.abs(dy)){
             if(dx>0)rt();
-            else if(dx<0)lt();
+            else lt();
         }else{
             if(dy>0)dw();
-            else if(dy<0)up();
+            else up();
         }
-        document.removeEventListener('pointerup',f2);
-        md=0;
-    });
-}
+    };
+    document.addEventListener('pointerup',done);
+    // 手勢被瀏覽器接管時不會有 pointerup，要在這裡解除，不然 md 會卡住
+    document.addEventListener('pointercancel',stop);
+};
 document.onkeydown=(e)=>{
-    if(e.key=='a'||e.key=='ArrowLeft'){
-        lt();
+    // Ctrl+S、Ctrl+A 這類快捷鍵不要當成移動
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    const k=e.key.toLowerCase();
+    if(k=='a'||k=='arrowleft')lt();
+    else if(k=='d'||k=='arrowright')rt();
+    else if(k=='w'||k=='arrowup')up();
+    else if(k=='s'||k=='arrowdown')dw();
+    else if(k=='r'){
+        if(!playing)start();
+        return;
     }
-    if(e.key=='d'||e.key=='ArrowRight'){
-        rt();
-    }
-    if(e.key=='w'||e.key=='ArrowUp'){
-        up();
-    }
-    if(e.key=='s'||e.key=='ArrowDown'){
-        dw();
-    }
+    else return;
+    if(k.startsWith('arrow'))e.preventDefault();
 };
 function lt(){
     if(!playing)return;
@@ -261,6 +282,7 @@ function dw(){
     play();
 }
 function start(){
+    score=0;
     nu=[];
     for(let i=1;i<=ba**2+1;i++){
         nu.push(2**i);
@@ -286,8 +308,11 @@ function play(){
             }
         }
     }
-    let b=random(0,a.length-1);
-    maze[a[b][0]][a[b][1]]=give();
+    if(a.length>0){
+        let b=random(0,a.length-1);
+        maze[a[b][0]][a[b][1]]=give();
+    }
+    $("#sc").textContent="分數："+score;
     bk();
     draw();
     chk();
@@ -322,7 +347,7 @@ function chk(){
 function game_over(){
     console.log("Game Over");
     setTimeout(()=>{
-        alert('Game Over\nScore:'+score);
+        alert('Game Over\nScore:'+score+'\n按 R 或點一下畫面重新開始');
     },100);
 }
 function draw(){
@@ -338,8 +363,13 @@ function draw(){
             let fms=wa*0.6;
             ctx.font=`${fms}px Comic Sans MS,標楷體`;
             let _w=ctx.measureText(txt).width;
-            if(_w>fms)_w=fms;
-            ctx.fillText(txt,x-_w/2,y+fms/2.5,fms);
+            if(_w>wa*0.85){
+                // 數字太長就縮小字級，不要把字壓扁
+                fms*=wa*0.85/_w;
+                ctx.font=`${fms}px Comic Sans MS,標楷體`;
+                _w=ctx.measureText(txt).width;
+            }
+            ctx.fillText(txt,x-_w/2,y+fms/2.5);
         }
     }
     let gdt=ctx.createLinearGradient(0,0,cvs.width,cvs.height);
