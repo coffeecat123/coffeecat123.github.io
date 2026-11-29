@@ -1,4 +1,5 @@
-<html>
+<!DOCTYPE html>
+<html lang="zh-Hant">
 
 <head>
     <meta charset="UTF-8">
@@ -46,8 +47,8 @@
         .page {
             min-height: calc(100dvh - 16px);
             font-size: 40px;
-            width: 360px;
-            background: #bbb;
+            width: min(360px, 100%);
+            background: #666;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -162,7 +163,7 @@
 
         .footer {
             font-size: 15px;
-            color: rgba(255, 255, 255, 0.6);
+            color: rgba(255, 255, 255, 0.8);
             letter-spacing: 1px;
             margin-bottom: 20px;
         }
