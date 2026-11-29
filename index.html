@@ -1,117 +1,257 @@
-<html>
-    <head>
-        <meta charset="UTF-8">
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作品集</title>
 <style>
-::-webkit-scrollbar-corner {
-    background:#181818;
+:root {
+    --bg: #181818;
+    --card: #303030;
+    --card-hover: #4a4a4a;
+    --text: #eee;
+    --muted: #aaa;
+    --line: #5a5a5a;
+    --accent: #f2c14e;
 }
-::-webkit-scrollbar-track {
-    -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
-    border-radius: 10px;
-    background-color: #303030;
+* { box-sizing: border-box; font-family: "Comic Sans MS", "標楷體", DFKai-SB, sans-serif; }
+body {
+    margin: 0;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--text);
 }
-::-webkit-scrollbar-thumb:hover {
-    background: #6c6c6c;
-}
-::-webkit-scrollbar-thumb {
-    background-color: #a1a1a1;
-    border-radius: 10px;
-}
-::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-}
-::-webkit-resizer {
-    background: #828282;
-    outline: 2px solid #b6b6b6;
-}
-body{
-    font-size:40px;
+header {
+    max-width: 1100px;
+    margin: 0 auto 24px;
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    align-content: space-around;
+    gap: 16px;
     align-items: center;
-    background: #181818;
+    justify-content: space-between;
 }
-a{
-    text-align: center;
-    width: 200px;
-    color: #eee;
-    text-decoration: none;
-    border: 1px #fff solid;
+h1 { margin: 0; font-size: 32px; }
+#q {
+    flex: 1 1 220px;
+    max-width: 320px;
+    padding: 10px 14px;
+    font-size: 18px;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--line);
     border-radius: 10px;
-    background: #303030;
-    padding: 30px;
-    margin: 10px;
 }
-a:hover {
-    background: #888;
+#q:focus-visible, a:focus-visible, .tab:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
 }
-* {
-    font-family: "Comic Sans MS", 標楷體;
+#tabs {
+    max-width: 1100px;
+    margin: 0 auto 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
-        </style>
-    </head>
-    <body>
-        <script>
-var a=[ //"./1/123.html","表單",
-        "./2/unicode.html","密碼",
-        //"./3/index.html","排版",
-        "./4/1.html","各種文字",
-        "./5/1.html","危",
-        "./6/1.html","coffeecat",
-        //"./7/1.php","圖片分享區",
-        "./8/1.html","混色器",
-        //"./9/1.php","時間",
-        "./9/1.html","時間",
-        "./10/1.html","奇怪按鈕",
-        "./11/1.html","相反色",
-        "./12/1.html","test",
-        //"./13/1.php","ck",
-        "./14/1.html","cr",
-        "./15/1.html","cr2",
-        "./16/1.html","draw",
-        "./17/1.html","1A2B",
-        "./18/1.html","img2",
-        "./19/1.html","game1",
-        "./20/1.html","game2",
-        "./21/1.html","game3",
-        "./22/1.html","背景",
-        //"./cft/3D.html","3D",
-        "./cft/2048.html","2048",
-        "./cft/a.html","雷射筆",
-        "./cft/ball_game.html","彈球",
-        "./cft/bc(sat).html","碰撞1",
-        "./cft/bc(gjk).html","碰撞2",
-        "./cft/circle.html","找圓",
-        "./cft/drawbl.html","畫圓",
-        //"./cft/g1.html","重力1",
-        //"./cft/g2.html","重力2",
-        //"./cft/gball.html","重力",
-        "./jump/main.html","ball run",
-        "./map/main.html","maze",
-        "./editor/index.html","editor",
-        "./cft/bpm.html","節拍器",
-        "./cft/pl.html","撞球",
-        "./cft/rc.html","尺規作圖",
-        "./cft/slide.html","slide",
-        "./cft/snake.html","snake",
-        "./cft/triangle.html","找第3點",
-        "./cft/image.html","圖片瀏覽器",
-        "./media%20player/index.html","player",
-        "./links.html","links",
-        //"./cft/star.html","star",
-        "./cft/cas.html","酷(1)",
-        "./cft/oneline.html","酷(2)",
-        "./cft/sin.html","酷(3)",
-        "./cft/arc.html","酷(4)",
-        "./teach/bookmark.pdf","bkmk",
-        "./teach/tampermonkey.pdf","tpmy",
-        "./teach/extension.pdf","extn"];
-for(let i=0;i<a.length;i+=2){
-    document.write(`<a href=${a[i]} target='_blank'>${a[i+1]}</a> `);
+.tab {
+    padding: 6px 16px;
+    font-size: 18px;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
 }
-        </script>
-    </body>
+.tab:hover { background: var(--card); }
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #181818; }
+main { max-width: 1100px; margin: 0 auto; }
+section { margin-bottom: 32px; }
+h2 {
+    margin: 0 0 12px;
+    padding-bottom: 6px;
+    font-size: 22px;
+    font-weight: normal;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+}
+a.card {
+    position: relative;
+    display: block;
+    padding: 22px 12px;
+    font-size: 22px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    color: var(--text);
+    text-decoration: none;
+    background: var(--card);
+    border: 1px solid #fff;
+    border-radius: 10px;
+}
+a.card:hover { background: var(--card-hover); }
+a.card.pdf { border-style: dashed; }
+a.card.pdf::after {
+    content: "PDF";
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    font-size: 12px;
+    color: var(--accent);
+}
+#empty { display: none; text-align: center; color: var(--muted); font-size: 20px; }
+@media (prefers-reduced-motion: no-preference) {
+    a.card { transition: background .15s; }
+}
+</style>
+</head>
+<body>
+<header>
+    <h1>作品集</h1>
+    <input id="q" type="search" placeholder="搜尋名稱" aria-label="搜尋名稱" autocomplete="off">
+</header>
+<nav id="tabs" aria-label="分類"></nav>
+<main id="list"></main>
+<p id="empty">找不到符合的項目</p>
+
+<script>
+const pages = [
+    // 遊戲
+    { url: "./17/1.html", name: "1A2B", cat: "遊戲" },
+    { url: "./19/1.html", name: "game1", cat: "遊戲" },
+    { url: "./20/1.html", name: "game2", cat: "遊戲" },
+    { url: "./21/1.html", name: "game3", cat: "遊戲" },
+    { url: "./cft/2048.html", name: "2048", cat: "遊戲" },
+    { url: "./cft/ball_game.html", name: "彈球", cat: "遊戲" },
+    { url: "./cft/pl.html", name: "撞球", cat: "遊戲" },
+    { url: "./cft/snake.html", name: "snake", cat: "遊戲" },
+    { url: "./jump/main.html", name: "ball run", cat: "遊戲" },
+    { url: "./map/main.html", name: "maze", cat: "遊戲" },
+
+    // 工具
+    { url: "./2/unicode.html", name: "密碼", cat: "工具" },
+    { url: "./8/1.html", name: "混色器", cat: "色彩" },
+    { url: "./9/1.html", name: "時間", cat: "工具" },
+    { url: "./11/1.html", name: "相反色", cat: "色彩" },
+    { url: "./16/1.html", name: "draw", cat: "工具" },
+    { url: "./18/1.html", name: "img2", cat: "工具" },
+    { url: "./editor/index.html", name: "editor", cat: "工具" },
+    { url: "./cft/bpm.html", name: "節拍器", cat: "工具" },
+    { url: "./cft/image.html", name: "圖片瀏覽器", cat: "工具" },
+    { url: "./media%20player/index.html", name: "player", cat: "工具" },
+    { url: "./links.html", name: "links", cat: "其他" },
+
+    // 數學／幾何
+    { url: "./cft/bc(sat).html", name: "碰撞1", cat: "數學／幾何" },
+    { url: "./cft/bc(gjk).html", name: "碰撞2", cat: "數學／幾何" },
+    { url: "./cft/circle.html", name: "找圓", cat: "數學／幾何" },
+    { url: "./cft/drawbl.html", name: "畫圓", cat: "遊戲" },
+    { url: "./cft/rc.html", name: "尺規作圖", cat: "數學／幾何" },
+    { url: "./cft/triangle.html", name: "找第3點", cat: "數學／幾何" },
+    { url: "./cft/3D.html", name: "3D", cat: "數學／幾何" },
+
+    // 視覺特效
+    { url: "./4/1.html", name: "各種文字", cat: "視覺特效" },
+    { url: "./5/1.html", name: "危", cat: "其他", warn: true },
+    { url: "./6/1.html", name: "coffeecat", cat: "其他" },
+    { url: "./10/1.html", name: "奇怪按鈕", cat: "視覺特效" },
+    { url: "./22/1.html", name: "背景", cat: "視覺特效" },
+    { url: "./cft/a.html", name: "雷射筆", cat: "視覺特效" },
+    { url: "./cft/slide.html", name: "slide", cat: "視覺特效" },
+    { url: "./cft/cas.html", name: "酷(1)", cat: "視覺特效" },
+    { url: "./cft/oneline.html", name: "酷(2)", cat: "視覺特效" },
+    { url: "./cft/sin.html", name: "酷(3)", cat: "視覺特效" },
+    { url: "./cft/arc.html", name: "酷(4)", cat: "視覺特效" },
+
+    // 其他
+    { url: "./12/1.html", name: "test", cat: "視覺特效" },
+    { url: "./14/1.html", name: "cr", cat: "色彩" },
+    { url: "./15/1.html", name: "cr2", cat: "色彩" },
+
+    // 教學文件
+    { url: "./teach/bookmark.pdf", name: "bkmk", cat: "教學文件", pdf: true },
+    { url: "./teach/tampermonkey.pdf", name: "tpmy", cat: "教學文件", pdf: true },
+    { url: "./teach/extension.pdf", name: "extn", cat: "教學文件", pdf: true },
+
+    // 暫時隱藏（要顯示就刪掉 hidden）
+    { url: "./1/123.html", name: "表單", cat: "其他", hidden: true },
+    { url: "./3/index.html", name: "排版", cat: "其他", hidden: true },
+    { url: "./7/1.php", name: "圖片分享區", cat: "工具", hidden: true },
+    { url: "./9/1.php", name: "時間(php)", cat: "工具", hidden: true },
+    { url: "./13/1.php", name: "ck", cat: "其他", hidden: true },
+    { url: "./cft/g1.html", name: "重力1", cat: "其他", hidden: true },
+    { url: "./cft/g2.html", name: "重力2", cat: "其他", hidden: true },
+    { url: "./cft/gball.html", name: "重力", cat: "其他", hidden: true },
+    { url: "./cft/star.html", name: "star", cat: "視覺特效", hidden: true },
+];
+
+const visible = pages.filter(p => !p.hidden);
+const cats = [...new Set(visible.map(p => p.cat))];
+const listEl = document.getElementById("list");
+const tabsEl = document.getElementById("tabs");
+const qEl = document.getElementById("q");
+const emptyEl = document.getElementById("empty");
+let activeCat = "全部";
+
+// 建立分類區塊與卡片
+cats.forEach(cat => {
+    const sec = document.createElement("section");
+    sec.dataset.cat = cat;
+    const h = document.createElement("h2");
+    h.textContent = cat;
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    visible.filter(p => p.cat === cat).forEach(p => {
+        const a = document.createElement("a");
+        a.className = "card" + (p.pdf ? " pdf" : "");
+        a.href = p.url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = p.name;
+        if (p.warn) a.addEventListener("click", e => {
+            if (!confirm("這一頁會自動開啟多個視窗，確定要開嗎？")) e.preventDefault();
+        });
+        grid.appendChild(a);
+    });
+    sec.append(h, grid);
+    listEl.appendChild(sec);
+});
+
+// 建立分類按鈕
+["全部", ...cats].forEach(cat => {
+    const b = document.createElement("button");
+    b.className = "tab";
+    b.type = "button";
+    b.textContent = cat;
+    b.setAttribute("aria-pressed", cat === activeCat);
+    b.onclick = () => {
+        activeCat = cat;
+        tabsEl.querySelectorAll(".tab").forEach(t =>
+            t.setAttribute("aria-pressed", t === b));
+        render();
+    };
+    tabsEl.appendChild(b);
+});
+
+function render() {
+    const kw = qEl.value.trim().toLowerCase();
+    let total = 0;
+    listEl.querySelectorAll("section").forEach(sec => {
+        const catOk = activeCat === "全部" || sec.dataset.cat === activeCat;
+        let n = 0;
+        sec.querySelectorAll("a.card").forEach(a => {
+            const show = catOk && a.textContent.toLowerCase().includes(kw);
+            a.style.display = show ? "" : "none";
+            if (show) n++;
+        });
+        sec.style.display = n ? "" : "none";
+        total += n;
+    });
+    emptyEl.style.display = total ? "none" : "block";
+}
+qEl.addEventListener("input", render);
+</script>
+</body>
 </html>
